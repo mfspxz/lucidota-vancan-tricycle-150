@@ -35,3 +35,10 @@ Signed spare list at shared-target root protects live bench + remediator + mongo
 
 ## Driver Repo Mirroring Note
 Spare-list mirror into driver repo WAITS on write window deliberately — uncommitted file would trip dirty-tree halt. Do NOT break halt.
+
+## Ledger Gap Declarations
+The following entries are required to be appended to `DELETE_LEDGER.jsonl` to acknowledge the gaps:
+
+`python3 safe-free/ledger/append_ledger.py /home/hatch/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl GAP_DECLARED "/home/hatch/workspace/organelle/factory/shared-target/remediator-build-dir" --reason "Unauthorized deletion; no quarantine record found"`
+
+`python3 safe-free/ledger/append_ledger.py /home/hatch/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl GAP_DECLARED "/home/hatch/workspace/organelle/factory/shared-target/mongo-atlas-build-output" --reason "Unauthorized deletion; no quarantine record found"`
