@@ -436,3 +436,13 @@ ledger QUARANTINE entry: yes
 ```
 RESULT: PASS
 
+## Task 058 — quarantine without --confirm denied
+```text
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-002                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+DENY: --confirm required for quarantine. Dry-run shown above; re-run with --confirm.
+exit=1
+```
+RESULT: DENY
+
