@@ -216,6 +216,77 @@ PYEOF
     done
 }
 
+# tree_hash: content hash of a path. Files: plain sha256. Directories:
+# sha256 over the sorted list of (sha256, relative-path) pairs, computed
+# with relative paths so the hash is identical before and after a move
+# (absolute paths would differ). Empty dirs hash the empty stream.
+# Symlinks are not followed: the hash covers regular-file content, and
+# the atomic mv preserves the tree structure itself.
+tree_hash() {
+    local p="${1:?path required}"
+    if [[ -f "$p" ]]; then
+        sha256sum "$p" | cut -d' ' -f1
+    else
+        (cd "$p" && find . -type f -print0 | sort -z | xargs -0 sha256sum 2>/dev/null | sha256sum | cut -d' ' -f1)
+    fi
+}
+
+# snapshot_check: fail-closed. A snapshot <24h old must exist in
+# ~/workspace/snapshots/ (Spec E naming safe-free-<ts>-<window_id>).
+# Root-matching is deferred to task 096+ (snapshot.sh records the root
+# it covers); until then, ANY recent snapshot satisfies the check.
+snapshot_check() {
+    if [[ ! -d ~/workspace/snapshots ]]; then
+        echo "DENY: Run snapshot.sh first (no snapshots directory)" >&2
+        return 1
+    fi
+    if find ~/workspace/snapshots -maxdepth 1 -type d -mmin -1440 -name 'safe-free-*' | grep -q .; then
+        return 0
+    fi
+    echo "DENY: Run snapshot.sh first (no snapshot from the last 24h)" >&2
+    return 1
+}
+
+# do_quarantine: mv <path> to
+# ~/workspace/quarantine/<YYYYMMDD_HHMMSS>_<name>_<short-sha>/, then
+# verify mv succeeded + source gone + dest exists + hash matches.
+# Any check failure HALTs (message + exit 1). The ledger entry is task
+# 046's job (append_ledger.py does not exist yet — calling it here
+# would abort the script AFTER a successful mv). The df same-fs check
+# is task 045's job.
+do_quarantine() {
+    local src="${1:?path required}"
+    if ! snapshot_check; then
+        exit 1
+    fi
+    mkdir -p "$QUARANTINE_DIR"
+    local src_hash timestamp name short_sha q_dir
+    src_hash="$(tree_hash "$src")"
+    timestamp="$(date +%Y%m%d_%H%M%S)"
+    name="$(basename "$src")"
+    short_sha="${src_hash:0:8}"
+    q_dir="${QUARANTINE_DIR}/${timestamp}_${name}_${short_sha}"
+    if ! mv "$src" "$q_dir"; then
+        echo "HALT: mv failed for $src" >&2
+        exit 1
+    fi
+    if [[ -e "$src" ]]; then
+        echo "HALT: Source still exists after mv: $src" >&2
+        exit 1
+    fi
+    if [[ ! -e "$q_dir" ]]; then
+        echo "HALT: Destination missing after mv: $q_dir" >&2
+        exit 1
+    fi
+    local dest_hash
+    dest_hash="$(tree_hash "$q_dir")"
+    if [[ "$dest_hash" != "$src_hash" ]]; then
+        echo "HALT: Hash mismatch after mv: $src -> $q_dir" >&2
+        exit 1
+    fi
+    echo "SUCCESS: $src moved to $q_dir (quarantine_id: ${timestamp}_${name}_${short_sha})"
+}
+
 if [[ $# -eq 0 ]]; then
     show_help
     exit 0
@@ -245,8 +316,8 @@ case "$COMMAND" in
         ;;
     --quarantine)
         # Spec B order: verify spare list, canonicalize, root check,
-        # spare-overlap check (Step 2), rebuild-cost gate (Step 3).
-        # The move itself comes in tasks 043+.
+        # spare-overlap check (Step 2), rebuild-cost gate (Step 3),
+        # dry-run + --confirm (Step 4), snapshot check + mv (task 044).
         # Parse --manual-approval <ticket> (for HIGH cost entries)
         # and --confirm (required to proceed past the dry-run).
         MANUAL_TICKET=""
@@ -301,7 +372,7 @@ case "$COMMAND" in
             echo "DENY: --confirm required for quarantine. Dry-run shown above; re-run with --confirm." >&2
             exit 1
         fi
-        echo "Quarantine logic not implemented in this task (canonicalized: $TARGET_PATH, checks passed, confirmed)."
+        do_quarantine "$TARGET_PATH"
         ;;
     --hard-delete)
         # Canonicalize first; the guarded delete comes in task 049.
