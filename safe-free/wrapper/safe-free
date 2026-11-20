@@ -51,6 +51,37 @@ Environment:
 EOF
 }
 
+# Canonicalize a path: realpath -m + fail-closed checks. Prints the
+# resolved path on stdout; DENY + return 1 on empty/unset, `/`, the
+# literal glob `/*`, or a `..` path component. Callers pass path vars
+# with ${VAR:?} so an unset var can never reach this function empty.
+canonicalize_path() {
+    local input_path="${1:?path required}"
+    if [[ -z "$input_path" ]]; then
+        echo "DENY: Path is empty" >&2
+        return 1
+    fi
+    if [[ "$input_path" == "/" ]]; then
+        echo "DENY: Path is /" >&2
+        return 1
+    fi
+    if [[ "$input_path" == '/*' ]]; then
+        echo "DENY: Path is /*" >&2
+        return 1
+    fi
+    if [[ "$input_path" == ".." || "$input_path" == "../"* || "$input_path" == *"/../"* || "$input_path" == *"/.." ]]; then
+        echo "DENY: Path contains .." >&2
+        return 1
+    fi
+    local resolved
+    resolved=$(realpath -m "$input_path")
+    if [[ "$resolved" == "/" ]]; then
+        echo "DENY: Path resolves to /" >&2
+        return 1
+    fi
+    echo "$resolved"
+}
+
 # Verify the spare list. Prints the verifier's ALLOW/DENY. Returns 0/1.
 verify_spare() {
     if [[ ! -f "${LIST_JSON}" ]]; then
@@ -142,12 +173,18 @@ case "$COMMAND" in
         fi
         ;;
     --quarantine)
-        # Placeholder for quarantine logic (implemented in tasks 041+)
-        echo "Quarantine logic not implemented in this task."
+        # Canonicalize first; the move itself comes in tasks 041+.
+        TARGET_PATH="$(canonicalize_path "${1:?path required}")" || exit 1
+        if [[ "$TARGET_PATH" == "$SHARED_TARGET" ]]; then
+            echo "DENY: Cannot quarantine the shared-target root" >&2
+            exit 1
+        fi
+        echo "Quarantine logic not implemented in this task (canonicalized: $TARGET_PATH)."
         ;;
     --hard-delete)
-        # Placeholder for hard-delete logic (implemented in tasks 049+)
-        echo "Hard-delete logic not implemented in this task."
+        # Canonicalize first; the guarded delete comes in task 049.
+        TARGET_PATH="$(canonicalize_path "${1:?quarantine id required}")" || exit 1
+        echo "Hard-delete logic not implemented in this task (canonicalized: $TARGET_PATH)."
         ;;
     *)
         echo "Error: Unknown command $COMMAND"
