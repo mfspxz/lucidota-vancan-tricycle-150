@@ -45,3 +45,7 @@ safe-free --hard-delete --from-quarantine <quarantine-id>
 - **Snapshot Required:** The wrapper will `DENY` any quarantine request if no snapshot of the root has been taken within the last 24 hours.
 - **Ledgering:** Every action is hash-chained in `DELETE_LEDGER.jsonl`. A broken chain means the ledger was tampered with — verify it with `verify_ledger.py` (task 071) and declare a gap, never backfill.
 - **No `--force` flag exists:** there is no way to override a spare DENY or a TTL DENY from the command line. HIGH-cost frees need a `--manual-approval <ticket>` and a human confirmation.
+
+## Safety Aliases (interactive shells only)
+
+`safe-free/wrapper/safe-free-alias.sh` can be sourced in `.bashrc` or a shell profile. It aliases `rm` to fail with a warning (`Use safe-free, not rm`), guarded to interactive shells only (`[[ $- == *i* ]]`). Scripts are NOT covered by the alias and must call `safe-free` explicitly for any deletion — a bare `rm` in a script is a ban-list violation (task 051), not something the alias saves you from.
