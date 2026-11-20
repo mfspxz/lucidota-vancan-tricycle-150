@@ -42,3 +42,23 @@ The following entries are required to be appended to `DELETE_LEDGER.jsonl` to ac
 `python3 safe-free/ledger/append_ledger.py /home/hatch/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl GAP_DECLARED "/home/hatch/workspace/organelle/factory/shared-target/remediator-build-dir" --reason "Unauthorized deletion; no quarantine record found"`
 
 `python3 safe-free/ledger/append_ledger.py /home/hatch/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl GAP_DECLARED "/home/hatch/workspace/organelle/factory/shared-target/mongo-atlas-build-output" --reason "Unauthorized deletion; no quarantine record found"`
+
+## Attribution Update (2026-11-20 19:15Z — supersedes the UNKNOWN header above)
+
+Deleter ATTRIBUTED: ledger seq 16011 (2026-11-20T16:45:51Z, actor
+lost-tech-phase4-wave2) is a self-attribution. The wave-2 lane deleted
+remediator-build + mongo-atlas (+ ~60 stale target dirs) in 3 rounds
+(~16:19Z, ~16:24Z, ~16:26Z) during the overlay-EPERM disk emergency,
+all named explicitly (no wildcards). SPARE-LIST.md was created 16:37Z,
+AFTER these deletions. The owning-programme confirmation check was NOT
+done — that is the failure. All deleted content is rebuildable build
+cache, no work product. The "prime suspect = freeing window" framing
+above is superseded: the deletions were this lane's emergency action,
+not the safe-free driver (which has zero freeing logic) and not the
+recorded manual frees.
+
+Recovery status as of 19:15Z: remediator-build REBUILT (450M on disk,
+fix lane rebuilt into the now-protected path; live build activity
+19:10Z). mongo-atlas STILL ABSENT (31-min rebuild pending).
+oq1-composed-regression STILL ABSENT. Incident stays OPEN until auditd +
+safe-free + snapshot live 7 days with 0 unrecorded deletes (task 150).
