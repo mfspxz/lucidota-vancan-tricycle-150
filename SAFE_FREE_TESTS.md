@@ -461,3 +461,10 @@ exit=1
 ```
 RESULT: DENY
 
+## Task 061 — fake quarantine_id denied
+```text
+DENY: Invalid quarantine id format: fake-id-0000
+exit=1
+```
+RESULT: DENY
+
