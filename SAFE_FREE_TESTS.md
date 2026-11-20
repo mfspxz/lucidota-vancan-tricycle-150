@@ -591,3 +591,10 @@ exit=1
 ```
 RESULT: FAIL
 
+## Task 086 — chattr +a append-only
+```text
+chattr: Operation not permitted while setting flags on /home/hatch/workspace/vancan-tricycle-150/driver/logs/test-tmp/chattr-test.txt
+chattr +a unsupported on this filesystem
+```
+RESULT: BLOCKED
+
