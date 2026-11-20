@@ -50,3 +50,20 @@ exit=1
 ```
 RESULT: DENY
 
+## Task 028 — protection FREE
+```text
+DENY: validation failed: 'FREE' is not one of ['NEVER_FREE', 'QUARANTINE_ONLY']
+
+Failed validating 'enum' in schema['properties']['entries']['items']['properties']['protection']:
+    {'description': 'Protection level: NEVER_FREE (cannot be moved to '
+                    'quarantine) or QUARANTINE_ONLY (can be quarantined '
+                    'but not hard-deleted). No FREE value exists in v2.',
+     'enum': ['NEVER_FREE', 'QUARANTINE_ONLY'],
+     'type': 'string'}
+
+On instance['entries'][0]['protection']:
+    'FREE'
+exit=1
+```
+RESULT: DENY
+
