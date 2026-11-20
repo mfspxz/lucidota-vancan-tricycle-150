@@ -26,7 +26,8 @@ Safe-free CLI Contract (Spec B)
 
 Commands:
   --quarantine <path>             Move path to ~/workspace/quarantine/ and log to ledger.
-                                  Requires snapshot < 24h old.
+                                  Requires snapshot < 24h old and --confirm
+                                  (dry-run is always printed first).
                                   HIGH rebuild cost also needs
                                   --manual-approval <ticket> + YES.
   --hard-delete <quarantine-id>    Permanently delete item from quarantine.
@@ -246,14 +247,20 @@ case "$COMMAND" in
         # Spec B order: verify spare list, canonicalize, root check,
         # spare-overlap check (Step 2), rebuild-cost gate (Step 3).
         # The move itself comes in tasks 043+.
-        # Parse --manual-approval <ticket> (for HIGH cost entries).
+        # Parse --manual-approval <ticket> (for HIGH cost entries)
+        # and --confirm (required to proceed past the dry-run).
         MANUAL_TICKET=""
+        CONFIRM=""
         Q_PATH=""
         while [[ $# -gt 0 ]]; do
             case "$1" in
                 --manual-approval)
                     MANUAL_TICKET="${2:?ticket required}"
                     shift 2
+                    ;;
+                --confirm)
+                    CONFIRM="1"
+                    shift
                     ;;
                 *)
                     Q_PATH="$1"
@@ -287,7 +294,14 @@ case "$COMMAND" in
                 exit 1
             fi
         fi
-        echo "Quarantine logic not implemented in this task (canonicalized: $TARGET_PATH, checks passed)."
+        # Step 4: dry-run always first, then --confirm required.
+        # Without --confirm, DENY after printing the dry-run table.
+        do_dry_run_list "$TARGET_PATH"
+        if [[ -z "$CONFIRM" ]]; then
+            echo "DENY: --confirm required for quarantine. Dry-run shown above; re-run with --confirm." >&2
+            exit 1
+        fi
+        echo "Quarantine logic not implemented in this task (canonicalized: $TARGET_PATH, checks passed, confirmed)."
         ;;
     --hard-delete)
         # Canonicalize first; the guarded delete comes in task 049.
