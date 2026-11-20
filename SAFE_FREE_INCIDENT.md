@@ -26,3 +26,6 @@ The driver has ZERO freeing logic implemented. This is verified by the following
 ## Recovery Action
 - Attempt restore from the most recent snapshot in `~/workspace/snapshots/`.
 - Review `auditd` logs via `ausearch` to identify the process/user responsible for the `unlink` or `rmdir` syscalls.
+
+## Suspect Analysis
+Prime suspect = freeing window, but record may be incomplete. OBSERVABILITY GAP, not convicted.
