@@ -243,3 +243,13 @@ exit=1
 ```
 RESULT: DENY
 
+## Task 055 — dry-run DENY /home/hatch/workspace/organelle/factory/shared-target/oq1-composed-regression
+```text
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/home/hatch/workspace/organelle/factory/shared-target/oq1-composed-regression NOT_FOUND  -               -               -                              -         
+DENY: Path(s) overlap spare entries: /home/hatch/workspace/organelle/factory/shared-target/oq1-composed-regression
+exit=1
+```
+RESULT: DENY
+
