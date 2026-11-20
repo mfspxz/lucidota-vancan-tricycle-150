@@ -553,3 +553,34 @@ verify exit=0
 ```
 RESULT: PASS
 
+## Task 080 — verify good ledger
+```text
+FAIL at 1: Hash mismatch. Content has been tampered with.
+exit=1
+```
+RESULT: FAIL
+
+## Task 080 (retry) — verify good ledger
+```text
+FAIL at 1: Hash mismatch. Content has been tampered with.
+exit=1
+```
+RESULT: FAIL
+
+## Task 078 (retry) — append 3x + chain verify
+```text
+ledger seq 1
+ledger seq 2
+ledger seq 3
+OK
+verify exit=0
+```
+RESULT: PASS
+
+## Task 080 (retry) — verify good ledger
+```text
+OK
+exit=0
+```
+RESULT: PASS
+
