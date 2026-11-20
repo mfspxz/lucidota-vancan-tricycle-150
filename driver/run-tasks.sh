@@ -255,6 +255,19 @@ Fix ONLY the failure. Output complete file contents again."
   done
   [ "$PASSED" = "1" ] || exit 1
 
+  # REGRESSION GUARD (ported from VanCan driver v2.3, A1 gate Nov 20):
+  # NIM full-file edits overwrite earlier tasks' content in the same file
+  # while per-task checks pass at the time. After each task passes, re-run
+  # EVERY completed task's check (all greps, cheap). Halt on any regression.
+  for r in $(seq 1 "$n"); do
+    R=$(printf "%03d" "$r")
+    if ! bash driver/checks.sh "$R" > driver/logs/regress-tmp.log 2>&1; then
+      say "HALT: REGRESSION — task $R check now fails after task $N:"
+      cat driver/logs/regress-tmp.log | tee -a "$LOG"
+      exit 1
+    fi
+  done
+
   sign_spare_list || exit 1
   commit_if_dirty "$ROOT" "$MSG" || exit 1
   commit_spare_list "$MSG" || exit 1
