@@ -2,82 +2,46 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>VanCan Driver - Available Lots</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VanCan Driver - Simulation</title>
     <style>
-        body { font-family: sans-serif; padding: 20px; }
-        .lot-card { border: 1px solid #ccc; padding: 10px; margin: 10px 0; border-radius: 4px; }
-        .status { font-weight: bold; }
-        .error { color: red; margin-top: 10px; }
-        .sim-label { color: blue; font-size: 0.8em; font-style: italic; }
+        body { font-family: sans-serif; margin: 20px; background: #f0f0f0; }
+        .card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); max-width: 500px; }
+        .status { font-weight: bold; color: #666; }
+        .btn-pickup { 
+            background: #007bff; 
+            color: white; 
+            border: none; 
+            padding: 10px 20px; 
+            border-radius: 4px; 
+            cursor: pointer; 
+            font-size: 16px; 
+        }
+        .btn-pickup:disabled { background: #ccc; }
+        .sim-label { font-size: 12px; color: #d9534f; display: block; margin-top: 5px; }
     </style>
 </head>
 <body>
     <h1>Driver Dashboard</h1>
-    <div id="active-lot-container"></div>
-    <h2>Available Lots <span class="sim-label">(SIMULATED)</span></h2>
-    <div id="lots-list"></div>
-    <div id="message" class="error"></div>
+    <div id="assignment-card" class="card">
+        <h3>Current Assignment</h3>
+        <p>Lot ID: <span id="lot-id">#12345</span></p>
+        <p>Status: <span id="lot-status" class="status">ASSIGNED</span></p>
+        
+        <button id="pickup-btn" class="btn-pickup">Mark PICKED_UP</button>
+        <span class="sim-label">SIMULATED ACTION</span>
+    </div>
 
     <script>
-        // Simulation state
-        let activeLotId = null;
-        const mockLots = [
-            { id: "lot_001", address: "123 Maple St", status: "AVAILABLE" },
-            { id: "lot_002", address: "456 Oak Ave", status: "AVAILABLE" },
-            { id: "lot_003", address: "789 Pine Rd", status: "AVAILABLE" }
-        ];
+        const pickupBtn = document.getElementById('pickup-btn');
+        const statusText = document.getElementById('lot-status');
 
-        function render() {
-            const list = document.getElementById('lots-list');
-            const activeContainer = document.getElementById('active-lot-container');
-            const msg = document.getElementById('message');
-            msg.innerText = "";
-            
-            list.innerHTML = "";
-            mockLots.forEach(lot => {
-                if (lot.id === activeLotId) return;
-                const div = document.createElement('div');
-                div.className = 'lot-card';
-                div.innerHTML = `
-                    <strong>${lot.id}</strong> - ${lot.address} 
-                    <button onclick="acceptLot('${lot.id}')">Accept Lot</button>
-                `;
-                list.appendChild(div);
-            });
-
-            if (activeLotId) {
-                const lot = mockLots.find(l => l.id === activeLotId);
-                activeContainer.innerHTML = `
-                    <div class="lot-card" style="background: #eef;">
-                        <strong>ACTIVE LOT:</strong> ${lot.id} - ${lot.address} 
-                        <span class="status">(LOCKED)</span>
-                        <button onclick="releaseLot()">Release</button>
-                    </div>
-                `;
-            } else {
-                activeContainer.innerHTML = "";
-            }
-        }
-
-        async function acceptLot(id) {
-            // The UI calls the Rust-implemented oracle gate via a simulated API
-            // In this simulation, we mimic the logic of vancan/dispatch/oracle_gates.rs
-            if (activeLotId !== null) {
-                document.getElementById('message').innerText = "DENY: Driver already has an active locked lot.";
-                return;
-            }
-            
-            activeLotId = id;
-            console.log(`SIMULATED: Lot ${id} locked by driver.`);
-            render();
-        }
-
-        function releaseLot() {
-            activeLotId = null;
-            render();
-        }
-
-        render();
+        pickupBtn.addEventListener('click', () => {
+            // Simulation: update UI immediately to reflect state transition
+            statusText.innerText = 'PICKED_UP';
+            pickupBtn.disabled = true;
+            console.log('SIMULATED: Lot marked as PICKED_UP');
+        });
     </script>
 </body>
 </html>
