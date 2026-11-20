@@ -622,3 +622,12 @@ SUCCESS: /home/hatch/workspace/vancan-tricycle-150/driver/logs/test-tmp/safe-fre
 ```
 RESULT: PASS
 
+## Task 088 — spare add/remove ledgered
+```text
+added test entry
+ledger seq 7
+removed test entry
+ledger seq 8
+```
+RESULT: PASS
+
