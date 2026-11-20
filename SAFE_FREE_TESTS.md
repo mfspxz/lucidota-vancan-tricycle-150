@@ -446,3 +446,10 @@ exit=1
 ```
 RESULT: DENY
 
+## Task 059 — quarantine spare denied
+```text
+DENY: Path overlaps spare entry /home/hatch/workspace/organelle/factory/shared-target/fed-tools
+exit=1
+```
+RESULT: DENY
+
