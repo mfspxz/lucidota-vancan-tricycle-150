@@ -182,6 +182,11 @@ verify_spare() {
 # --dry-run --list <paths>: print the table. No delete, no mv.
 # Spare verify fail = DENY + no table. Cost fields come from the spare
 # list JSON for listed paths; unlisted paths show UNKNOWN.
+# Verdict (task 053): after the table, if ANY listed path overlaps a
+# spare entry (the same overlap rule as the --quarantine gate), print
+# DENY and RETURN 1. The --dry-run CLI case turns that into exit 1;
+# the --quarantine case ignores it (its own gates already decided —
+# a QUARANTINE_ONLY path legitimately reaches the table there).
 do_dry_run_list() {
     if ! verify_spare > /dev/null 2>&1; then
         echo "DENY: Spare list verification failed."
@@ -191,7 +196,13 @@ do_dry_run_list() {
     printf "%-50s %-10s %-15s %-15s %-30s %-10s\n" "Path" "Size" "Cost_Min" "Cost_Class" "Rebuild_Cmd" "Spare_Check"
     printf "%-50s %-10s %-15s %-15s %-30s %-10s\n" "--------------------------------------------------" "----------" "---------------" "---------------" "------------------------------" "----------"
 
+    local denied=""
     for p in "$@"; do
+        local matched
+        matched="$(spare_check "$p" 2>/dev/null)" || true
+        if [[ -n "$matched" ]]; then
+            denied="${denied:+$denied, }$p"
+        fi
         if [[ ! -e "$p" ]]; then
             printf "%-50s %-10s %-15s %-15s %-30s %-10s\n" "$p" "NOT_FOUND" "-" "-" "-" "-"
             continue
@@ -220,6 +231,11 @@ PYEOF
         IFS='|' read -r spare_check cost_min cost_class rebuild_cmd <<< "$lookup"
         printf "%-50s %-10s %-15s %-15s %-30s %-10s\n" "$p" "$size" "$cost_min" "$cost_class" "$rebuild_cmd" "$spare_check"
     done
+    if [[ -n "$denied" ]]; then
+        echo "DENY: Path(s) overlap spare entries: $denied" >&2
+        return 1
+    fi
+    return 0
 }
 
 # tree_hash: content hash of a path. Files: plain sha256. Directories:
@@ -676,7 +692,9 @@ case "$COMMAND" in
     --dry-run)
         if [[ "${1:-}" == "--list" ]]; then
             shift
-            do_dry_run_list "$@"
+            if ! do_dry_run_list "$@"; then
+                exit 1
+            fi
             exit 0
         else
             echo "Error: --dry-run must be followed by --list <paths>"
@@ -757,7 +775,11 @@ case "$COMMAND" in
         fi
         # Step 4: dry-run always first, then --confirm required.
         # Without --confirm, DENY after printing the dry-run table.
-        do_dry_run_list "$TARGET_PATH"
+        # The table's verdict is ignored here (|| true): this case's
+        # own gates already DENY'd NEVER_FREE paths and cost-gated
+        # QUARANTINE_ONLY ones — a QUARANTINE_ONLY path legitimately
+        # reaches the table, and its overlap verdict must not kill it.
+        do_dry_run_list "$TARGET_PATH" || true
         if [[ -z "$CONFIRM" ]]; then
             echo "DENY: --confirm required for quarantine. Dry-run shown above; re-run with --confirm." >&2
             exit 1

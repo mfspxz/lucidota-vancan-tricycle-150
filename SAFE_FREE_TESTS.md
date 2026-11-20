@@ -205,3 +205,31 @@ exit=1
 ```
 RESULT: DENY
 
+## Task 053 — dry-run DENY /home/hatch/workspace/organelle/factory/shared-target/remediator-build
+```text
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/home/hatch/workspace/organelle/factory/shared-target/remediator-build 445M       9999            NEVER           NEVER                          YES       
+exit=0
+```
+RESULT: FAIL
+
+## Task 053 (retry) — dry-run DENY /home/hatch/workspace/organelle/factory/shared-target/remediator-build
+```text
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/home/hatch/workspace/organelle/factory/shared-target/remediator-build 445M       9999            NEVER           NEVER                          YES       
+exit=0
+```
+RESULT: FAIL
+
+## Task 053 (retry) — dry-run DENY /home/hatch/workspace/organelle/factory/shared-target/remediator-build
+```text
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/home/hatch/workspace/organelle/factory/shared-target/remediator-build 445M       9999            NEVER           NEVER                          YES       
+DENY: Path(s) overlap spare entries: /home/hatch/workspace/organelle/factory/shared-target/remediator-build
+exit=1
+```
+RESULT: DENY
+
