@@ -90,7 +90,12 @@ case "$N" in
   048) need_grep safe-free/wrapper/safe-free "re-check";;
   049) need_grep_cs safe-free/wrapper/safe-free 'rm -rf -- '; need_grep safe-free/wrapper/safe-free "QUARANTINE_PATH";;
   050) need_grep safe-free/wrapper/safe-free "HARD_DELETE";;
-  051) c=$(grep -r --include="*.sh" --include="*.py" -E "rm -rf|find .* -delete|git clean -fdx|docker system prune|docker builder prune" . --exclude-dir=.git 2>/dev/null | grep -v "safe-free/wrapper/safe-free" | grep -v "driver/run-test.sh" | wc -l); [ "$c" = "0" ] || fail "$c banned delete calls outside safe-free wrapper (run-test.sh chaos harness exempt, documented)";;
+  051) c=$(grep -r --include="*.sh" --include="*.py" -E "rm -rf|find .* -delete|git clean -fdx|docker system prune|docker builder prune" . --exclude-dir=.git 2>/dev/null | grep -v "safe-free/wrapper/safe-free" | grep -v "driver/run-test.sh" | grep -v "driver/checks.sh" | wc -l); [ "$c" = "0" ] || fail "$c banned delete calls outside safe-free wrapper (run-test.sh chaos harness exempt, documented)";;
+  # 051/067 exclude driver/checks.sh itself: this file necessarily
+  # contains the banned patterns as grep patterns / expected strings
+  # (022 zero_grep, 065 README string, 068 pattern) — those are
+  # mentions, not delete calls. Documented in
+  # safe-free/tests/ban_list_audit.md.
   052) need_test 052 "DENY";;
   053) need_test 053 "DENY";;
   054) need_test 054 "DENY";;
@@ -106,7 +111,7 @@ case "$N" in
   064) need_file safe-free/wrapper/SAFE_FREE_README.md; need_grep safe-free/wrapper/SAFE_FREE_README.md "verify"; need_grep safe-free/wrapper/SAFE_FREE_README.md "dry-run"; need_grep safe-free/wrapper/SAFE_FREE_README.md "quarantine";;
   065) need_grep_cs safe-free/wrapper/SAFE_FREE_README.md "NEVER use rm -rf directly";;
   066) need_file safe-free/wrapper/safe-free-alias.sh; need_grep safe-free/wrapper/safe-free-alias.sh "alias rm";;
-  067) c=$(grep -r --include="*.sh" -E "rm -rf" driver/ 2>/dev/null | grep -v "driver/run-test.sh" | wc -l); [ "$c" = "0" ] || fail "$c rm -rf hits in driver/ (run-test.sh chaos harness exempt)";;
+  067) c=$(grep -r --include="*.sh" -E "rm -rf" driver/ 2>/dev/null | grep -v "driver/run-test.sh" | grep -v "driver/checks.sh" | wc -l); [ "$c" = "0" ] || fail "$c rm -rf hits in driver/ (run-test.sh chaos harness exempt)";;
   068) c=$(grep -r -E "rm -rf|git clean -fdx|docker system prune|docker builder prune" Makefile justfile .github cron.d 2>/dev/null | wc -l); [ "$c" = "0" ] || fail "$c banned delete calls in CI/cron/Makefile";;
   069) need_file safe-free/wrapper/QUARANTINE_README.md; need_grep safe-free/wrapper/QUARANTINE_README.md "7d"; need_grep safe-free/wrapper/QUARANTINE_README.md "30d"; need_grep safe-free/wrapper/QUARANTINE_README.md "RESTORE";;
   070) need_test 070 "PASS";;

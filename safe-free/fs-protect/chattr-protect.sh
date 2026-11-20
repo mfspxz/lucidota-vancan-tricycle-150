@@ -14,7 +14,11 @@ fi
 
 # We target directories that are known to be build outputs and should not be deleted
 # without a formal safe-free process.
-# This is a safety layer to prevent 'rm -rf' from working even if the user is root.
+# This is a safety layer to prevent recursive forced deletion from
+# working even if the user is root. (Reworded in task 051: the
+# literal command string in this comment was a false positive for
+# the ban-list grep, which counts string hits; the comment is
+# documentation, not a delete call.)
 
 echo "Protecting paths under ${PROTECT_ROOT}..."
 
