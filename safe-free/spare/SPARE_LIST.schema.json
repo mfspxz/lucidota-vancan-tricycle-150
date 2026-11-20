@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Safe-Free Spare List Schema v2",
+  "description": "Schema for the signed spare list used to protect build artifacts from deletion.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "entries"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 2,
+      "description": "The version of the spare list schema. Must be 2."
+    },
+    "entries": {
+      "type": "array",
+      "description": "List of protected paths and their rebuild metadata.",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "kind",
+          "protection",
+          "rebuild_cost_min",
+          "rebuild_cost_class",
+          "rebuild_cmd",
+          "rebuild_inputs_hash",
+          "output_hash",
+          "owner",
+          "notes"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Absolute path to the protected file or directory."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Type of artifact (e.g., 'binary', 'library', 'dataset')."
+          },
+          "protection": {
+            "type": "string",
+            "description": "Protection level or mechanism applied."
+          },
+          "rebuild_cost_min": {
+            "type": "integer",
+            "description": "Minimum time in seconds required to rebuild the artifact."
+          },
+          "rebuild_cost_class": {
+            "type": "string",
+            "description": "Classification of rebuild cost (e.g., 'low', 'medium', 'high', 'extreme')."
+          },
+          "rebuild_cmd": {
+            "type": "string",
+            "description": "The exact command used to reproduce the artifact."
+          },
+          "rebuild_inputs_hash": {
+            "type": "string",
+            "description": "SHA-256 hash of all inputs used for the rebuild."
+          },
+          "output_hash": {
+            "type": "string",
+            "description": "SHA-256 hash of the expected output artifact."
+          },
+          "owner": {
+            "type": "string",
+            "description": "The user or system responsible for the artifact."
+          },
+          "notes": {
+            "type": "string",
+            "description": "Additional context or justification for protection."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
