@@ -247,19 +247,51 @@ snapshot_check() {
     return 1
 }
 
+# check_same_fs: df device comparison. Returns 0 if both paths are on
+# the same filesystem, DENY + return 1 otherwise. df -P gives one line
+# per filesystem; $1 is the device. A path df cannot resolve (e.g.
+# nonexistent) yields an empty device and DENYs — fail-closed.
+check_same_fs() {
+    local a="${1:?path required}"
+    local b="${2:?path required}"
+    local fs_a fs_b
+    fs_a=$(df -P "$a" 2>/dev/null | awk 'NR==2 {print $1}')
+    fs_b=$(df -P "$b" 2>/dev/null | awk 'NR==2 {print $1}')
+    if [[ -z "$fs_a" || -z "$fs_b" || "$fs_a" != "$fs_b" ]]; then
+        echo "DENY: $a ($fs_a) and $b ($fs_b) are on different filesystems — mv would not be atomic" >&2
+        return 1
+    fi
+    return 0
+}
+
 # do_quarantine: mv <path> to
 # ~/workspace/quarantine/<YYYYMMDD_HHMMSS>_<name>_<short-sha>/, then
 # verify mv succeeded + source gone + dest exists + hash matches.
 # Any check failure HALTs (message + exit 1). The ledger entry is task
 # 046's job (append_ledger.py does not exist yet — calling it here
-# would abort the script AFTER a successful mv). The df same-fs check
-# is task 045's job.
+# would abort the script AFTER a successful mv).
 do_quarantine() {
     local src="${1:?path required}"
+    if [[ ! -e "$src" ]]; then
+        echo "HALT: Source does not exist: $src" >&2
+        exit 1
+    fi
     if ! snapshot_check; then
         exit 1
     fi
     mkdir -p "$QUARANTINE_DIR"
+    # Task 045: the mv must be atomic, so source and quarantine must
+    # share a filesystem — and so must shared-target and quarantine
+    # (the config check the task names). Both are live gates; a /tmp
+    # source DENYs here instead of dying mid-copy (proven in 044).
+    # mkdir runs BEFORE the checks: df cannot resolve a path that does
+    # not exist yet, and an empty device would DENY every quarantine.
+    if ! check_same_fs "$src" "$QUARANTINE_DIR"; then
+        exit 1
+    fi
+    if ! check_same_fs "$SHARED_TARGET" "$QUARANTINE_DIR"; then
+        exit 1
+    fi
     local src_hash timestamp name short_sha q_dir
     src_hash="$(tree_hash "$src")"
     timestamp="$(date +%Y%m%d_%H%M%S)"
@@ -317,7 +349,8 @@ case "$COMMAND" in
     --quarantine)
         # Spec B order: verify spare list, canonicalize, root check,
         # spare-overlap check (Step 2), rebuild-cost gate (Step 3),
-        # dry-run + --confirm (Step 4), snapshot check + mv (task 044).
+        # dry-run + --confirm (Step 4), snapshot check + same-fs check
+        # + mv (tasks 044-045).
         # Parse --manual-approval <ticket> (for HIGH cost entries)
         # and --confirm (required to proceed past the dry-run).
         MANUAL_TICKET=""
