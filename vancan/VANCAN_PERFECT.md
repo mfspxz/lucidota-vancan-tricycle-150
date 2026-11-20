@@ -30,3 +30,4 @@ VanCan is a simulation-only system for the collection of empties.
 ## Operational Targets
 - **No lost lots**: 0
 - **No double-assignments**: 0
+- **Driver Acceptance**: <30s after lot posted (v1 target, simulated).
