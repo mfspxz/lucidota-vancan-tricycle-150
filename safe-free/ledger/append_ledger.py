@@ -51,12 +51,12 @@ def read_last(ledger_file):
         prev = last["entry_hash"]
         seq = int(last["seq"]) + 1
     except (ValueError, KeyError, TypeError) as exc:
-        print(f"DENY: ledger {ledger_file} last line is corrupt, "
-              f"refusing to append: {exc}", file=sys.stderr)
+        print(f"LEDGER_CHAIN_BREAK: ledger {ledger_file} last line is corrupt, "
+              f"DENY further deletes until manual review: {exc}", file=sys.stderr)
         sys.exit(1)
     if not isinstance(prev, str) or not SHA_RE.match(prev):
-        print(f"DENY: ledger {ledger_file} last entry_hash is "
-              f"malformed, refusing to append", file=sys.stderr)
+        print(f"LEDGER_CHAIN_BREAK: ledger {ledger_file} last entry_hash is "
+              f"malformed, DENY further deletes until manual review", file=sys.stderr)
         sys.exit(1)
     return prev, seq
 
@@ -94,64 +94,46 @@ def main():
     parser.add_argument("--quarantine-id", default="",
                         help="Quarantine id (required for QUARANTINE and "
                              "HARD_DELETE)")
-    parser.add_argument("--hash-before", default="",
-                        help="SHA-256 of the target before the action")
-    parser.add_argument("--hash-after", default="",
-                        help="SHA-256 of the target after the action")
-    parser.add_argument("--window-id", default="",
-                        help="Write-window id")
     parser.add_argument("--spare-list-sha", default="",
-                        help="SHA-256 of SPARE_LIST.json (default: the "
-                             "SPARE_LIST.json next to the ledger file)")
-    parser.add_argument("--approver", default="",
-                        help="Approver of a hard delete (task 050 extra "
-                             "field; included only when given)")
+                        help="SHA256 of the spare list for this entry")
+    
     args = parser.parse_args()
 
     if args.action not in ACTIONS:
-        print(f"DENY: unknown action {args.action!r}; must be one of "
-              f"{sorted(ACTIONS)}", file=sys.stderr)
-        sys.exit(1)
-    if args.action in ("QUARANTINE", "HARD_DELETE") and not args.quarantine_id:
-        print(f"DENY: {args.action} requires --quarantine-id",
-              file=sys.stderr)
+        print(f"DENY: unknown action {args.action}", file=sys.stderr)
         sys.exit(1)
 
-    prev, seq = read_last(args.ledger_file)
-    ssha = spare_sha_for(args.ledger_file, args.spare_list_sha)
+    if args.action in {"QUARANTINE", "HARD_DELETE"} and not args.quarantine_id:
+        print(f"DENY: --quarantine-id required for {args.action}", file=sys.stderr)
+        sys.exit(1)
+
+    prev_hash, seq = read_last(args.ledger_file)
+    spare_sha = spare_sha_for(args.ledger_file, args.spare_list_sha)
 
     entry = {
-        "ts": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "seq": seq,
-        "prev_hash": prev,
-        "actor_uid": os.getuid(),
-        "actor_pid": os.getpid(),
-        "actor_ppid": os.getppid(),
-        "actor_cmd": " ".join(sys.argv),
+        "prev_hash": prev_hash,
         "action": args.action,
         "path": args.path,
-        "hash_before": args.hash_before,
-        "hash_after": args.hash_after,
-        "quarantine_id": args.quarantine_id,
         "reason": args.reason,
-        "window_id": args.window_id,
-        "spare_list_sha": ssha,
+        "quarantine_id": args.quarantine_id,
+        "spare_list_sha": spare_sha,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
     }
-    if args.approver:
-        entry["approver"] = args.approver
-    entry["entry_hash"] = hashlib.sha256(
-        json.dumps(entry, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
 
-    line = json.dumps(entry, sort_keys=True) + "\n"
-    fd = os.open(args.ledger_file,
-                 os.O_APPEND | os.O_CREAT | os.O_WRONLY, 0o644)
+    # Compute entry_hash: sha256 over json.dumps(entry-minus-entry_hash, 
+    # sort_keys=True, separators=(',', ':'))
+    dump = json.dumps(entry, sort_keys=True, separators=(',', ':'))
+    entry["entry_hash"] = hashlib.sha256(dump.encode("utf-8")).hexdigest()
+
+    # Atomic append using O_APPEND
     try:
-        os.write(fd, line.encode("utf-8"))
-    finally:
-        os.close(fd)
-    print(f"ledger seq {seq}")
-
+        with open(args.ledger_file, "a") as f:
+            f.write(json.dumps(entry, sort_keys=True) + "\n")
+    except IOError as exc:
+        print(f"DENY: failed to write to ledger {args.ledger_file}: {exc}", 
+              file=sys.stderr)
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()
