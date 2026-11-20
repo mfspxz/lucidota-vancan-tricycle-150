@@ -1,21 +1,19 @@
 -- VanCan Database Schema
--- Simulation Mode: is_simulated=true
+-- Simulation Only (is_simulated=true)
 
 CREATE TABLE lots (
-    lot_id TEXT PRIMARY KEY,
-    canner_id TEXT NOT NULL,
-    driver_id TEXT,
-    status TEXT NOT NULL, -- 'pending', 'picked_up', 'processed', 'paid'
-    is_simulated BOOLEAN DEFAULT true,
-    created_at INTEGER NOT NULL
+    id INTEGER PRIMARY KEY,
+    canner_id INTEGER NOT NULL,
+    status TEXT NOT NULL, -- POSTED, ASSIGNED, PICKED_UP, AT_DEPOT, COMPLETED
+    is_simulated BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE payouts (
-    lot_id TEXT PRIMARY KEY,
-    total_cents INTEGER NOT NULL,
-    canner_cents INTEGER NOT NULL,
-    driver_cents INTEGER NOT NULL,
-    vancan_cents INTEGER NOT NULL,
-    rejected_cents INTEGER NOT NULL,
-    FOREIGN KEY (lot_id) REFERENCES lots(lot_id)
+CREATE TABLE events (
+    id INTEGER PRIMARY KEY,
+    lot_id INTEGER NOT NULL,
+    event_type TEXT NOT NULL, -- LOT_POSTED, DRIVER_ASSIGNED, PICKED_UP, DEPOT_RECEIPT_ENTERED, PAYOUT_SPLIT, PAYOUT_PAID
+    payload_json TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (lot_id) REFERENCES lots(id)
 );
