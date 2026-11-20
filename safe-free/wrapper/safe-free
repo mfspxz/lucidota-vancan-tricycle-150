@@ -31,8 +31,10 @@ Commands:
                                   HIGH rebuild cost also needs
                                   --manual-approval <ticket> + YES.
                                   Options: --reason <text> --window-id <id>
-  --hard-delete <quarantine-id>    Permanently delete item from quarantine.
-                                  Requires snapshot < 24h old and verification.
+  --hard-delete --from-quarantine <id>
+                                  Permanently delete item from quarantine.
+                                  Phase 2 only. TTL: 7 days default,
+                                  30 days if HIGH, NEVER if NEVER.
   --dry-run --list <paths>        Print table: path, size, rebuild_cost_min,
                                   rebuild_cost_class, rebuild_cmd, spare_check.
                                   No delete, no mv. Spare verify fail = DENY,
@@ -391,6 +393,86 @@ do_quarantine() {
     echo "SUCCESS: $src moved to $q_dir (quarantine_id: ${timestamp}_${name}_${short_sha})"
 }
 
+# check_ttl: TTL gate for --hard-delete --from-quarantine <id>.
+# TTL is measured from the quarantine timestamp embedded in the id
+# (<YYYYMMDD_HHMMSS>_<name>_<short-sha>, local time). The cost class
+# comes from the spare list via the ledger entry's original path:
+# NEVER -> DENY always; HIGH -> 30 days; anything else (including
+# unlisted paths) -> 7 days. No ledger entry for the id -> DENY
+# (fail-closed: every real quarantine has a ledger entry; a missing
+# one means the record is broken). The caller verifies the spare list
+# first — an unverified list would make every class read UNKNOWN and
+# fail the TTL open to 7 days. Return 0 = TTL met, 1 = DENY.
+check_ttl() {
+    local q_id="${1:?quarantine id required}"
+    if [[ ! "$q_id" =~ ^[0-9]{8}_[0-9]{6}_[^/]+_[0-9a-f]{8}$ ]]; then
+        echo "DENY: Invalid quarantine id format: $q_id" >&2
+        return 1
+    fi
+    local q_dir="${QUARANTINE_DIR}/${q_id}"
+    if [[ ! -d "$q_dir" ]]; then
+        echo "DENY: No such quarantine id: $q_id" >&2
+        return 1
+    fi
+    local orig_path
+    orig_path=$(python3 - "$LEDGER_FILE" "$q_id" <<'PYEOF'
+import json, sys
+ledger, qid = sys.argv[1], sys.argv[2]
+try:
+    with open(ledger) as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            e = json.loads(line)
+            if e.get("action") == "QUARANTINE" and e.get("quarantine_id") == qid:
+                print(e.get("path", ""))
+                sys.exit(0)
+except FileNotFoundError:
+    pass
+sys.exit(1)
+PYEOF
+) || { echo "DENY: No ledger entry for quarantine id $q_id" >&2; return 1; }
+    if [[ -z "$orig_path" ]]; then
+        echo "DENY: No ledger entry for quarantine id $q_id" >&2
+        return 1
+    fi
+    local cls
+    cls=$(python3 - "$LIST_JSON" "$orig_path" <<'PYEOF'
+import json, sys
+lst, target = sys.argv[1], sys.argv[2]
+try:
+    data = json.load(open(lst))
+except Exception:
+    print("UNKNOWN"); sys.exit(0)
+for e in data.get("entries", []):
+    if e.get("path") == target:
+        print(e.get("rebuild_cost_class", "UNKNOWN")); break
+else:
+    print("UNKNOWN")
+PYEOF
+)
+    if [[ "$cls" == "NEVER" ]]; then
+        echo "DENY: Rebuild cost class NEVER for $orig_path — TTL never met" >&2
+        return 1
+    fi
+    local ttl_days=7
+    if [[ "$cls" == "HIGH" ]]; then
+        ttl_days=30
+    fi
+    local ts="${q_id:0:8}_${q_id:9:6}"
+    local q_epoch now_epoch age_days
+    q_epoch=$(date -d "${ts:0:4}-${ts:4:2}-${ts:6:2} ${ts:9:2}:${ts:11:2}:${ts:13:2}" +%s 2>/dev/null) || { echo "DENY: Cannot parse quarantine timestamp in $q_id" >&2; return 1; }
+    now_epoch=$(date +%s)
+    age_days=$(( (now_epoch - q_epoch) / 86400 ))
+    if [[ "$age_days" -lt "$ttl_days" ]]; then
+        echo "DENY: TTL not met for $q_id (class $cls, age ${age_days}d, required ${ttl_days}d)" >&2
+        return 1
+    fi
+    echo "TTL met for $q_id (class $cls, age ${age_days}d, required ${ttl_days}d)"
+    return 0
+}
+
 if [[ $# -eq 0 ]]; then
     show_help
     exit 0
@@ -491,9 +573,24 @@ case "$COMMAND" in
         do_quarantine "$TARGET_PATH" "$Q_REASON" "$Q_WINDOW"
         ;;
     --hard-delete)
-        # Canonicalize first; the guarded delete comes in task 049.
-        TARGET_PATH="$(canonicalize_path "${1:?quarantine id required}")" || exit 1
-        echo "Hard-delete logic not implemented in this task (canonicalized: $TARGET_PATH)."
+        # Task 047: --hard-delete --from-quarantine <id>, phase 2 only.
+        # The TTL gate is live now; the spare re-check + bench check
+        # (048), the guarded rm (049) and the HARD_DELETE ledger entry
+        # (050) come next. Until then, a TTL-met id stops at the
+        # placeholder — no delete is performed by this task.
+        if [[ "${1:-}" != "--from-quarantine" ]]; then
+            echo "Error: --hard-delete requires --from-quarantine <id>" >&2
+            exit 1
+        fi
+        HD_ID="${2:?quarantine id required}"
+        if ! verify_spare > /dev/null 2>&1; then
+            echo "DENY: Spare list verification failed." >&2
+            exit 1
+        fi
+        if ! check_ttl "$HD_ID"; then
+            exit 1
+        fi
+        echo "TTL met for $HD_ID — hard-delete logic comes in tasks 048-050 (no delete performed)."
         ;;
     *)
         echo "Error: Unknown command $COMMAND"
