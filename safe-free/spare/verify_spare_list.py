@@ -169,11 +169,18 @@ def main():
     env_list = os.environ.get("SAFE_FREE_SPARE_LIST")
     
     if env_list:
-        if len(args) < 2:
-            deny("missing sha256 and sig files")
+        # Env override replaces the list argument. Callers pass either
+        # 3 args (list, sha, sig) or 2 args (sha, sig); the sha/sig
+        # positions differ, and taking args[0] as the sha path under a
+        # 3-arg call reads the JSON as the sha file (bug found by the
+        # 042 cost-gate fixture test: "expected {").
         json_path = env_list
-        sha_path = args[0]
-        sig_path = args[1]
+        if len(args) == 3:
+            sha_path, sig_path = args[1], args[2]
+        elif len(args) == 2:
+            sha_path, sig_path = args
+        else:
+            deny("missing sha256 and sig files")
     elif len(args) == 3:
         json_path, sha_path, sig_path = args
     else:
