@@ -43,6 +43,12 @@ other tasks, do not refactor, do not add features.
 - Bash: `set -euo pipefail`, `${VAR:?}` for every path var, never expand
   an empty var into `rm`. Python: pure functions, no delete logic in
   verify/validate files. Atomic writes (temp + rename), never `open(w)`.
+- EDIT, DON'T REWRITE. When the target file already exists (its current
+  content is appended below), preserve its shebang, header comments, and
+  every existing function/section — add or change ONLY what this task
+  requires. A rewrite that drops prior content fails the task even if
+  your new part is correct. (The wrapper lost its `#!/usr/bin/env bash`
+  shebang and its --help contract twice to full rewrites.)
 
 ## Fixed interfaces (the driver calls these EXACTLY — match them)
 
