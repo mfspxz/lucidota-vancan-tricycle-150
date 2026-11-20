@@ -2,35 +2,46 @@
 
 The `safe-free` tool is the ONLY authorized interface for removing files from the shared-target. Direct use of `rm`, `unlink`, or `find -delete` is strictly prohibited and monitored by auditd.
 
+**NEVER use rm -rf directly. ALWAYS use safe-free. If you used rm, file incident + GAP_DECLARED.**
+
 ## The Safe-Free Workflow
 
 All deletions must follow this three-step sequence to ensure provenance and recoverability.
 
 ### 1. Verify (Spare List Check)
-Before attempting to remove a path, verify it is not listed as a protected spare.
+Before attempting to remove a path, verify the spare list itself is intact and the path is not a protected spare.
 ```bash
-safe-free --verify /path/to/target
+safe-free --verify-spare-list
 ```
-*   **Action:** Checks the signed `SPARE_LIST.json`.
-*   **Requirement:** Must return `ALLOW` before proceeding.
+*   **Action:** Checks the signed `SPARE_LIST.json` (sha256 + Ed25519 signature).
+*   **Requirement:** Must print `ALLOW` before proceeding. A failed verification means the list is treated as empty and ALL frees are denied (fail-closed).
 
 ### 2. Dry-Run (Impact Analysis)
-Perform a dry-run to see what will be moved to quarantine and ensure a recent snapshot exists.
+Perform a dry-run to see the path's size, rebuild cost, and spare status before anything moves.
 ```bash
-safe-free --dry-run /path/to/target
+safe-free --dry-run --list /path/to/target
 ```
-*   **Action:** Validates the path, checks for a snapshot from the last 24 hours, and simulates the move.
-*   **Requirement:** Must confirm "Snapshot found" and "Path valid".
+*   **Action:** Prints the cost table for the path (size, rebuild cost, rebuild command, spare check) and denies with `DENY` if the path overlaps a spare-listed entry.
+*   **Requirement:** The table must show `Spare_Check NO` for the path to be quarantinable at all. A `DENY` here means stop — the path is protected.
 
 ### 3. Quarantine (Atomic Move)
 Move the target to the quarantine directory.
 ```bash
-safe-free --quarantine /path/to/target
+safe-free --quarantine --confirm /path/to/target
 ```
-*   **Action:** Atomically moves the target to `~/workspace/quarantine/` and appends a `QUARANTINE` entry to the `DELETE_LEDGER.jsonl`.
-*   **Note:** This is NOT a hard delete. Files remain in quarantine until the TTL expires and a final re-check is performed by the phase 2 driver.
+*   **Action:** Re-verifies the spare list, checks for a snapshot from the last 24 hours, verifies the source and quarantine are on the same filesystem (atomic `mv`), moves the target to `~/workspace/quarantine/`, and appends a `QUARANTINE` entry to the `DELETE_LEDGER.jsonl`.
+*   **Note:** `--confirm` is required — without it the wrapper prints the dry-run table and denies. This is NOT a hard delete. Files remain in quarantine until the TTL expires and a final re-check is performed.
+
+## Hard Delete (Phase 2, from quarantine only)
+```bash
+safe-free --hard-delete --from-quarantine <quarantine-id>
+```
+*   **TTL gate:** 7 days by default, 30 days for HIGH-cost entries, NEVER for NEVER-cost entries. Before the TTL, the wrapper denies.
+*   **Re-checks:** the original path is re-checked against the spare list and the quarantine dir is checked for live bench references before the guarded delete runs.
+*   **Ledger:** a `HARD_DELETE` entry is appended with the quarantine id, hash before, reason, and approver.
 
 ## Critical Constraints
-- **No Hard Deletes:** The `--hard-delete` flag is reserved for the phase 2 driver and cannot be used by general users.
+- **No Hard Deletes except from quarantine:** nothing is ever deleted in place. Every delete goes through quarantine first, then the TTL gate, then the re-checks.
 - **Snapshot Required:** The wrapper will `DENY` any quarantine request if no snapshot of the root has been taken within the last 24 hours.
-- **Ledgering:** Every action is hash-chained in the ledger. Any manual modification of the ledger will cause `resume-driver.sh` to fail.
+- **Ledgering:** Every action is hash-chained in `DELETE_LEDGER.jsonl`. A broken chain means the ledger was tampered with — verify it with `verify_ledger.py` (task 071) and declare a gap, never backfill.
+- **No `--force` flag exists:** there is no way to override a spare DENY or a TTL DENY from the command line. HIGH-cost frees need a `--manual-approval <ticket>` and a human confirmation.
