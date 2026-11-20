@@ -36,3 +36,10 @@ exit=0
 ```
 RESULT: ALLOW
 
+## Task 026 — tampered list + old sha
+```text
+DENY: SHA256 mismatch: expected dd2e046936974dcfa82787526a8b4c040318e3e367bb6e7fb87cdbdf08f1afaf, got f5775971ab8fdfac3ae9f4f5f5dd326a130dd1ba743ebd0eb3ed74e3f06d163b
+exit=1
+```
+RESULT: DENY
+
