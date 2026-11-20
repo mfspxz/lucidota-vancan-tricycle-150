@@ -1,32 +1,22 @@
 -- VanCan Database Schema
--- Simulation Mode: is_simulated=true for all initial entries
-
-CREATE TABLE canners (
-    id INTEGER PRIMARY KEY,
-    name TEXT NOT NULL,
-    phone TEXT NOT NULL,
-    address TEXT NOT NULL,
-    is_simulated BOOLEAN DEFAULT TRUE
-);
-
-CREATE TABLE drivers (
-    id INTEGER PRIMARY KEY,
-    name TEXT NOT NULL,
-    phone TEXT NOT NULL,
-    vehicle_id TEXT NOT NULL,
-    is_simulated BOOLEAN DEFAULT TRUE
-);
+-- Simulation Mode: is_simulated=true for all current activity
 
 CREATE TABLE lots (
-    id INTEGER PRIMARY KEY,
-    canner_id INTEGER NOT NULL,
-    photo_url TEXT,
-    estimated_count INTEGER NOT NULL, -- Total estimated cans/bottles
-    container_types TEXT NOT NULL,    -- e.g., "aluminum, plastic"
-    location_lat REAL NOT NULL,
-    location_lng REAL NOT NULL,
-    pickup_window TEXT NOT NULL,      -- e.g., "2025-05-01T08:00:00Z/2025-05-01T12:00:00Z"
-    status TEXT NOT NULL,            -- PENDING, ASSIGNED, PICKED_UP, COMPLETED, CANCELLED
-    is_simulated BOOLEAN DEFAULT TRUE,
-    FOREIGN KEY (canner_id) REFERENCES canners(id)
+    lot_id TEXT PRIMARY KEY,
+    canner_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    is_simulated BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE depot_receipts (
+    receipt_id TEXT PRIMARY KEY,
+    lot_id TEXT NOT NULL,
+    depot_count INTEGER NOT NULL,
+    rejected_count INTEGER NOT NULL,
+    total_redeemed_cents INTEGER NOT NULL,
+    receipt_photo_url TEXT,
+    entered_at INTEGER NOT NULL,
+    is_simulated BOOLEAN NOT NULL DEFAULT TRUE,
+    FOREIGN KEY (lot_id) REFERENCES lots(lot_id)
 );
