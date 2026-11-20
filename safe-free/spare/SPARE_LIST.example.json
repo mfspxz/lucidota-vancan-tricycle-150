@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "description": "Example spare list for safe-free. Root: /home/hatch/workspace/organelle/factory/shared-target",
+  "entries": [
+    {
+      "path": "/home/hatch/workspace/organelle/factory/shared-target/remediator/build",
+      "reason": "Build directory for remediator; rebuild cost: low",
+      "rebuild_cmd": "make -C remediator"
+    },
+    {
+      "path": "/home/hatch/workspace/organelle/factory/shared-target/mongo-atlas/bin",
+      "reason": "Binary artifacts for mongo-atlas",
+      "rebuild_cmd": "UNKNOWN_NEEDS_USER"
+    },
+    {
+      "path": "/home/hatch/workspace/organelle/factory/shared-target/OQ-1/logs",
+      "reason": "Historical logs for OQ-1",
+      "rebuild_cmd": "NONE"
+    },
+    {
+      "path": "/home/hatch/workspace/organelle/factory/shared-target/live-bench/results",
+      "reason": "Benchmark results for live-bench",
+      "rebuild_cmd": "bash live-bench/run_bench.sh"
+    }
+  ]
+}
