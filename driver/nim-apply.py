@@ -94,6 +94,11 @@ def atomic_write(path, content):
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(content)
         os.replace(tmp, path)
+        # Scripts the executor writes must be runnable: mkstemp files are
+        # 0600, so .sh outputs (and the extensionless safe-free wrapper)
+        # would fail need_exec checks. Task 032 halted on exactly this.
+        if path.endswith(".sh") or os.path.basename(path) == "safe-free":
+            os.chmod(path, 0o755)
     except BaseException:
         try:
             os.unlink(tmp)
