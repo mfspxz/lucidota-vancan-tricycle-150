@@ -598,3 +598,27 @@ chattr +a unsupported on this filesystem
 ```
 RESULT: BLOCKED
 
+## Task 087 — quarantine writes ledger
+```text
+mv: unrecognized option '--confirm'
+Try 'mv --help' for more information.
+```
+RESULT: FAIL
+
+## Task 087 (retry) — quarantine writes ledger
+```text
+mv: unrecognized option '--confirm'
+Try 'mv --help' for more information.
+```
+RESULT: FAIL
+
+## Task 087 (retry) — quarantine writes ledger
+```text
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/home/hatch/workspace/vancan-tricycle-150/driver/logs/test-tmp/safe-free-test-087 4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+ledger seq 6
+SUCCESS: /home/hatch/workspace/vancan-tricycle-150/driver/logs/test-tmp/safe-free-test-087 moved to /home/hatch/workspace/quarantine/20261120_174812_safe-free-test-087_889afb33 (quarantine_id: 20261120_174812_safe-free-test-087_889afb33)
+```
+RESULT: PASS
+

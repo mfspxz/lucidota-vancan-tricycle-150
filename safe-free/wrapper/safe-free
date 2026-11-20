@@ -287,15 +287,14 @@ check_same_fs() {
 }
 
 # ledger_append_quarantine: append a Spec D QUARANTINE entry to
-# DELETE_LEDGER.jsonl (hash-chained JSONL). append_ledger.py does not
-# exist until task 078, and "no quarantine without ledger" is the
-# rule — so the append lives here until then, in the CANONICAL format
-# below. Task 078's append_ledger.py MUST compute entry_hash
-# identically (sha256 over json.dumps(entry-minus-entry_hash,
-# sort_keys=True, separators=(',', ':'))) or the chain breaks at the
-# seam; the 071-095 gate verifies the chain across it. Any failure
-# (corrupt last line, unwritable file) exits nonzero — the caller
-# rolls the mv back. Prints "ledger seq N" on success.
+# DELETE_LEDGER.jsonl via append_ledger.py (task 087 wiring — the
+# tool is the single ledger writer now; the inline python that lived
+# here from task 046 is gone). Same contract as before: any failure
+# exits nonzero — the caller rolls the mv back — and the tool prints
+# "ledger seq N" on success. actor_cmd in the entry is the tool
+# invocation itself (more informative than the old fixed label), and
+# actor_pid/ppid are the tool process and the wrapper — true
+# provenance for the process that wrote the entry.
 ledger_append_quarantine() {
     local path="${1:?path required}"
     local hash_before="${2:?hash required}"
@@ -304,56 +303,21 @@ ledger_append_quarantine() {
     local reason="${5:-quarantine via safe-free}"
     local window_id="${6:-}"
     local spare_sha="${7:?spare list sha required}"
-    python3 - "$LEDGER_FILE" "$path" "$hash_before" "$hash_after" "$q_id" "$reason" "$window_id" "$spare_sha" "$UID" "$$" "$PPID" "safe-free --quarantine $path" <<'PYEOF'
-import json, sys, hashlib, datetime
-ledger, path, hb, ha, qid, reason, wid, ssha, uid, pid, ppid, cmd = sys.argv[1:13]
-seq = 1
-prev = "0" * 64
-try:
-    with open(ledger) as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            last = json.loads(line)
-            seq = last["seq"] + 1
-            prev = last["entry_hash"]
-except FileNotFoundError:
-    pass
-entry = {
-    "ts": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
-    "seq": seq,
-    "prev_hash": prev,
-    "actor_uid": int(uid),
-    "actor_pid": int(pid),
-    "actor_ppid": int(ppid),
-    "actor_cmd": cmd,
-    "action": "QUARANTINE",
-    "path": path,
-    "hash_before": hb,
-    "hash_after": ha,
-    "quarantine_id": qid,
-    "reason": reason,
-    "window_id": wid,
-    "spare_list_sha": ssha,
-}
-entry["entry_hash"] = hashlib.sha256(json.dumps(entry, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-with open(ledger, "a") as f:
-    f.write(json.dumps(entry, sort_keys=True) + "\n")
-print("ledger seq %d" % seq)
-PYEOF
+    python3 "${REPO_ROOT}/safe-free/ledger/append_ledger.py" "$LEDGER_FILE" QUARANTINE "$path" \
+        --reason "$reason" --quarantine-id "$q_id" \
+        --hash-before "$hash_before" --hash-after "$hash_after" \
+        --window-id "$window_id" --spare-list-sha "$spare_sha"
 }
 
 # ledger_append_hard_delete: append a Spec D HARD_DELETE entry to
-# DELETE_LEDGER.jsonl (hash-chained JSONL). Same rule as 046:
-# append_ledger.py does not exist until task 078, and "no hard-delete
-# without ledger" is the rule — so the append lives here until then,
-# in the CANONICAL format below, with one extra field the task names:
-# "approver" (the hash covers it; 078's append_ledger.py computes
-# entry_hash over the whole entry minus entry_hash, extra fields
-# included). hash_after is "" — the deleted path has no after-state.
-# Any failure exits nonzero — the caller CANNOT roll the delete back
-# (the bytes are gone), so it HALTs with the gap named loud.
+# DELETE_LEDGER.jsonl via append_ledger.py (task 087 wiring — the
+# tool is the single ledger writer now; the inline python that lived
+# here from task 050 is gone). Same contract as before: hash_after
+# is "" (the deleted path has no after-state — the tool defaults it);
+# "approver" is passed through as the task-050 extra field (the
+# tool includes it and the hash covers it). Any failure exits
+# nonzero — the caller CANNOT roll the delete back (the bytes are
+# gone), so it HALTs with the gap named loud.
 ledger_append_hard_delete() {
     local path="${1:?path required}"
     local hash_before="${2:?hash required}"
@@ -362,45 +326,11 @@ ledger_append_hard_delete() {
     local window_id="${5:-}"
     local approver="${6:-unknown}"
     local spare_sha="${7:?spare list sha required}"
-    python3 - "$LEDGER_FILE" "$path" "$hash_before" "$q_id" "$reason" "$window_id" "$approver" "$spare_sha" "$UID" "$$" "$PPID" "safe-free --hard-delete --from-quarantine $q_id" <<'PYEOF'
-import json, sys, hashlib, datetime
-ledger, path, hb, qid, reason, wid, approver, ssha, uid, pid, ppid, cmd = sys.argv[1:13]
-seq = 1
-prev = "0" * 64
-try:
-    with open(ledger) as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            last = json.loads(line)
-            seq = last["seq"] + 1
-            prev = last["entry_hash"]
-except FileNotFoundError:
-    pass
-entry = {
-    "ts": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
-    "seq": seq,
-    "prev_hash": prev,
-    "actor_uid": int(uid),
-    "actor_pid": int(pid),
-    "actor_ppid": int(ppid),
-    "actor_cmd": cmd,
-    "action": "HARD_DELETE",
-    "path": path,
-    "hash_before": hb,
-    "hash_after": "",
-    "quarantine_id": qid,
-    "reason": reason,
-    "window_id": wid,
-    "approver": approver,
-    "spare_list_sha": ssha,
-}
-entry["entry_hash"] = hashlib.sha256(json.dumps(entry, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-with open(ledger, "a") as f:
-    f.write(json.dumps(entry, sort_keys=True) + "\n")
-print("ledger seq %d" % seq)
-PYEOF
+    python3 "${REPO_ROOT}/safe-free/ledger/append_ledger.py" "$LEDGER_FILE" HARD_DELETE "$path" \
+        --reason "$reason" --quarantine-id "$q_id" \
+        --hash-before "$hash_before" \
+        --window-id "$window_id" --approver "$approver" \
+        --spare-list-sha "$spare_sha"
 }
 
 # do_quarantine: mv <path> to
