@@ -39,9 +39,15 @@ Spare-list mirror into driver repo WAITS on write window deliberately — uncomm
 ## Ledger Gap Declarations
 The following entries are required to be appended to `DELETE_LEDGER.jsonl` to acknowledge the gaps:
 
-`python3 safe-free/ledger/append_ledger.py /home/hatch/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl GAP_DECLARED "/home/hatch/workspace/organelle/factory/shared-target/remediator-build-dir" --reason "Unauthorized deletion; no quarantine record found"`
+`python3 safe-free/ledger/append_ledger.py /home/hatch/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl GAP_DECLARED "/home/hatch/workspace/organelle/factory/shared-target/remediator-build" --reason "Missing QUARANTINE/HARD_DELETE entry for remediator-build, deleted 2026-11-20 ~16:19-16:26Z in 3 rounds by lost-tech-phase4-wave2 during the overlay-EPERM disk emergency. Discovered 2026-11-20 during the SF-INC-001 spare-list investigation; attribution confirmed 19:15Z via main-ledger seq 16011 (self-attribution). Searched DELETE_LEDGER.jsonl (no entry), the two recorded freed sets (remediator-build in neither), and the main ledger (seq 16011 found). No entry exists because the deletion predates both the DELETE_LEDGER and safe-free itself - the lane had no ledger to write to. Rebuilt by the fix lane (450M on disk, verified 19:10Z); the gap is the missing delete record, not missing content."`
 
-`python3 safe-free/ledger/append_ledger.py /home/hatch/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl GAP_DECLARED "/home/hatch/workspace/organelle/factory/shared-target/mongo-atlas-build-output" --reason "Unauthorized deletion; no quarantine record found"`
+`python3 safe-free/ledger/append_ledger.py /home/hatch/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl GAP_DECLARED "/home/hatch/workspace/organelle/factory/shared-target/mongo-atlas" --reason "Missing QUARANTINE/HARD_DELETE entry for mongo-atlas, deleted 2026-11-20 ~16:19-16:26Z in 3 rounds by lost-tech-phase4-wave2 during the overlay-EPERM disk emergency. Discovered 2026-11-20 during the SF-INC-001 spare-list investigation; attribution confirmed 19:15Z via main-ledger seq 16011 (self-attribution). Searched DELETE_LEDGER.jsonl (no entry), the two recorded freed sets (mongo-atlas in neither), and the main ledger (seq 16011 found). No entry exists because the deletion predates both the DELETE_LEDGER and safe-free itself - the lane had no ledger to write to. Still absent on disk; Atlas ping binary needs a measured 31-min rebuild."`
+
+(Corrected 2026-11-20 at task 083: the original commands named
+`remediator-build-dir` and `mongo-atlas-build-output`, which never
+existed — the real paths are `remediator-build` and `mongo-atlas`,
+matching the spare-list entries. The reasons above are the ones
+actually appended at tasks 083/084.)
 
 ## Attribution Update (2026-11-20 19:15Z — supersedes the UNKNOWN header above)
 
