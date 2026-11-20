@@ -32,3 +32,4 @@ VanCan is a simulation-only system for the collection of empties.
 - **No double-assignments**: 0
 - **Driver Acceptance**: <30s after lot posted (v1 target, simulated).
 - **Depot Receipt**: Entered within 1 hour of dropoff (simulated time).
+- **Rejected Count**: Logged on 100% of lots.
