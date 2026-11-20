@@ -1,16 +1,15 @@
-# Build Directory Protection
+# Build Directory Protection (chattr)
 
-To protect critical build directories from being accidentally moved to quarantine or deleted by the `safe-free` toolset, we utilize the Linux immutable attribute (`chattr +i`).
+## Overview
+To prevent accidental deletion of build directories (even by root), we utilize the Linux `chattr` (change attribute) utility. Setting the `+i` (immutable) attribute ensures that the file or directory cannot be modified, deleted, renamed, or linked to.
 
-## Logic
-1. **Protection**: `bash safe-free/fs-protect/chattr-protect.sh <path>`
-   - Sets the `+i` attribute.
-   - Prevents deletion, renaming, or modification of the file/directory, even by root.
-2. **Unprotection**: `bash safe-free/fs-protect/chattr-unprotect.sh <path>`
-   - Sets the `-i` attribute.
-   - Required before any `safe-free --quarantine` or `--hard-delete` operation can target this path.
+## Usage
+- **Protect**: `sudo bash safe-free/fs-protect/chattr-protect.sh /path/to/build/dir`
+- **Unprotect**: `sudo bash safe-free/fs-protect/chattr-unprotect.sh /path/to/build/dir`
 
-## Constraints
-- This requires `sudo` privileges.
-- This is a filesystem-level lock that complements the `SPARE-LIST.json` logic.
-- The `safe-free` wrapper will fail with "Operation not permitted" if it attempts to `mv` an immutable directory to the quarantine zone.
+## Safety Rules
+1. **Quarantine First**: No directory should be `unprotected` unless it is immediately followed by a `mv` to `~/workspace/quarantine/` as per the safe-free protocol.
+2. **Verification**: Always verify the attribute with `lsattr -d /path/to/dir`.
+3. **Scope**: Only apply to finalized build outputs. Do not apply to active source trees or volatile logs.
+
+## Test output (driver-appended)

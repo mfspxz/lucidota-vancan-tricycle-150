@@ -1,17 +1,19 @@
 #!/bin/bash
 set -euo pipefail
 
-# Removes protection from a directory/file using chattr -i
-# Requires root/sudo for chattr
+# chattr-unprotect.sh: Removes the immutable bit (-i) from build directories
+# to allow authorized modification or movement to quarantine.
+# Requires root privileges.
 
-TARGET_PATH="${1:?Error: Target path required}"
+UNPROTECT_ROOT="${1:?Error: Please provide the root path to unprotect}"
 
-if [[ ! -e "$TARGET_PATH" ]]; then
-    echo "Error: Path $TARGET_PATH does not exist."
-    exit 1
+if [[ $EUID -ne 0 ]]; then
+   echo "This script must be run as root" 
+   exit 1
 fi
 
-echo "Removing protection from $TARGET_PATH (setting -i)..."
-sudo chattr -i "$TARGET_PATH"
+echo "Unprotecting paths under ${UNPROTECT_ROOT}..."
 
-echo "Path $TARGET_PATH is now mutable."
+find "${UNPROTECT_ROOT}" -type d -exec chattr -i {} +
+
+echo "Protection removed successfully."
