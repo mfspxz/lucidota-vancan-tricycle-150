@@ -35,6 +35,9 @@ Commands:
                                   Permanently delete item from quarantine.
                                   Phase 2 only. TTL: 7 days default,
                                   30 days if HIGH, NEVER if NEVER.
+                                  Options: --reason <text> --window-id <id>
+                                  --approver <name> (default: ${USER:-unknown}).
+                                  Appends a HARD_DELETE ledger entry.
   --dry-run --list <paths>        Print table: path, size, rebuild_cost_min,
                                   rebuild_cost_class, rebuild_cmd, spare_check.
                                   No delete, no mv. Spare verify fail = DENY,
@@ -325,6 +328,65 @@ print("ledger seq %d" % seq)
 PYEOF
 }
 
+# ledger_append_hard_delete: append a Spec D HARD_DELETE entry to
+# DELETE_LEDGER.jsonl (hash-chained JSONL). Same rule as 046:
+# append_ledger.py does not exist until task 071, and "no hard-delete
+# without ledger" is the rule — so the append lives here until then,
+# in the CANONICAL format below, with one extra field the task names:
+# "approver" (the hash covers it; 071's append_ledger.py computes
+# entry_hash over the whole entry minus entry_hash, extra fields
+# included). hash_after is "" — the deleted path has no after-state.
+# Any failure exits nonzero — the caller CANNOT roll the delete back
+# (the bytes are gone), so it HALTs with the gap named loud.
+ledger_append_hard_delete() {
+    local path="${1:?path required}"
+    local hash_before="${2:?hash required}"
+    local q_id="${3:?quarantine id required}"
+    local reason="${4:-hard-delete via safe-free}"
+    local window_id="${5:-}"
+    local approver="${6:-unknown}"
+    local spare_sha="${7:?spare list sha required}"
+    python3 - "$LEDGER_FILE" "$path" "$hash_before" "$q_id" "$reason" "$window_id" "$approver" "$spare_sha" "$UID" "$$" "$PPID" "safe-free --hard-delete --from-quarantine $q_id" <<'PYEOF'
+import json, sys, hashlib, datetime
+ledger, path, hb, qid, reason, wid, approver, ssha, uid, pid, ppid, cmd = sys.argv[1:13]
+seq = 1
+prev = "0" * 64
+try:
+    with open(ledger) as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            last = json.loads(line)
+            seq = last["seq"] + 1
+            prev = last["entry_hash"]
+except FileNotFoundError:
+    pass
+entry = {
+    "ts": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
+    "seq": seq,
+    "prev_hash": prev,
+    "actor_uid": int(uid),
+    "actor_pid": int(pid),
+    "actor_ppid": int(ppid),
+    "actor_cmd": cmd,
+    "action": "HARD_DELETE",
+    "path": path,
+    "hash_before": hb,
+    "hash_after": "",
+    "quarantine_id": qid,
+    "reason": reason,
+    "window_id": wid,
+    "approver": approver,
+    "spare_list_sha": ssha,
+}
+entry["entry_hash"] = hashlib.sha256(json.dumps(entry, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+with open(ledger, "a") as f:
+    f.write(json.dumps(entry, sort_keys=True) + "\n")
+print("ledger seq %d" % seq)
+PYEOF
+}
+
 # do_quarantine: mv <path> to
 # ~/workspace/quarantine/<YYYYMMDD_HHMMSS>_<name>_<short-sha>/, then
 # verify mv succeeded + source gone + dest exists + hash matches,
@@ -535,15 +597,21 @@ recheck_no_bench_refs() {
 # have passed — the caller enforces that order; this function re-verifies
 # the path itself and HALTs on any guard failure. Guards, in order:
 # non-empty, not `/`, directly under QUARANTINE_DIR, exists, is a real
-# directory (not a symlink). The delete is the single guarded
-# invocation below: `--` ends option parsing, quotes block
-# word-splitting/globbing. (The literal command string appears
-# exactly once in this file, at the invocation — never in comments.)
-# After the rm, the path must be gone or it HALTs. The HARD_DELETE
-# ledger entry is task 050's job (one task away); until then this
-# function prints a machine-readable record line to stdout.
+# directory (not a symlink). hash_before is captured BEFORE the rm.
+# The delete is the single guarded invocation below: `--` ends option
+# parsing, quotes block word-splitting/globbing. (The literal command
+# string appears exactly once in this file, at the invocation — never
+# in comments.) After the rm, the path must be gone or it HALTs, then
+# the HARD_DELETE ledger entry is appended (task 050). A ledger
+# failure after a successful rm CANNOT roll back — the bytes are
+# gone — so it HALTs with the gap named loud (GAP_DECLARED machinery
+# is task 071+).
 do_hard_delete() {
     local QUARANTINE_PATH="${1:?quarantine path required}"
+    local q_id="${2:?quarantine id required}"
+    local reason="${3:-hard-delete via safe-free}"
+    local window_id="${4:-}"
+    local approver="${5:-unknown}"
     if ! test -n "$QUARANTINE_PATH"; then
         echo "HALT: QUARANTINE_PATH is empty — refusing to delete" >&2
         exit 1
@@ -572,12 +640,20 @@ do_hard_delete() {
         echo "HALT: QUARANTINE_PATH is not a directory: $QUARANTINE_PATH" >&2
         exit 1
     fi
+    local hash_before
+    hash_before="$(tree_hash "$QUARANTINE_PATH")"
     rm -rf -- "$QUARANTINE_PATH"
     if [[ -e "$QUARANTINE_PATH" ]]; then
         echo "HALT: Path still exists after rm: $QUARANTINE_PATH" >&2
         exit 1
     fi
     echo "HARD_DELETE $(date -u +%Y-%m-%dT%H:%M:%SZ) path=$QUARANTINE_PATH"
+    local spare_sha
+    spare_sha="$(sha256sum "$LIST_JSON" | cut -d' ' -f1)"
+    if ! ledger_append_hard_delete "$QUARANTINE_PATH" "$hash_before" "$q_id" "$reason" "$window_id" "$approver" "$spare_sha"; then
+        echo "HALT: HARD_DELETE ledger append FAILED after delete — $QUARANTINE_PATH is GONE with NO ledger entry. GAP: declare GAP_DECLARED (task 071+) and investigate. Manual intervention required." >&2
+        exit 1
+    fi
 }
 
 if [[ $# -eq 0 ]]; then
@@ -682,13 +758,38 @@ case "$COMMAND" in
     --hard-delete)
         # Task 047: --hard-delete --from-quarantine <id>, phase 2 only.
         # TTL gate (047) + spare re-check and bench re-check (048) +
-        # guarded rm (049) are live; the HARD_DELETE ledger entry
-        # (050) comes next.
+        # guarded rm (049) + HARD_DELETE ledger entry (050) are live.
+        # Optional ledger flags (same pattern as --quarantine):
+        # --reason <text>, --window-id <id>, --approver <name>.
         if [[ "${1:-}" != "--from-quarantine" ]]; then
             echo "Error: --hard-delete requires --from-quarantine <id>" >&2
             exit 1
         fi
         HD_ID="${2:?quarantine id required}"
+        shift 2
+        HD_REASON="hard-delete via safe-free"
+        HD_WINDOW=""
+        HD_APPROVER="${USER:-unknown}"
+        while [[ $# -gt 0 ]]; do
+            case "$1" in
+                --reason)
+                    HD_REASON="${2:?reason required}"
+                    shift 2
+                    ;;
+                --window-id)
+                    HD_WINDOW="${2:?window id required}"
+                    shift 2
+                    ;;
+                --approver)
+                    HD_APPROVER="${2:?approver required}"
+                    shift 2
+                    ;;
+                *)
+                    echo "Error: Unknown --hard-delete flag $1" >&2
+                    exit 1
+                    ;;
+            esac
+        done
         if ! verify_spare > /dev/null 2>&1; then
             echo "DENY: Spare list verification failed." >&2
             exit 1
@@ -703,7 +804,7 @@ case "$COMMAND" in
         if ! recheck_no_bench_refs "${QUARANTINE_DIR}/${HD_ID}"; then
             exit 1
         fi
-        do_hard_delete "${QUARANTINE_DIR}/${HD_ID}"
+        do_hard_delete "${QUARANTINE_DIR}/${HD_ID}" "$HD_ID" "$HD_REASON" "$HD_WINDOW" "$HD_APPROVER"
         echo "SUCCESS: Quarantine item $HD_ID hard-deleted."
         ;;
     *)

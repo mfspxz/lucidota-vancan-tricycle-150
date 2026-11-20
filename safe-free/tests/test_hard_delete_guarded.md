@@ -33,6 +33,8 @@ invocation, never in comments) — `grep -c 'rm -rf' = 1`.
 Guard cases call `do_hard_delete()` directly in a subshell after
 sourcing the wrapper with `--help` (the --hard-delete flow cannot
 reach the guards with bad paths — check_ttl's id validation blocks
-them first).
+them first). Pass a dummy id as the second argument
+(`do_hard_delete "$path" "20261110_100000_dummy_00000000"`) — the
+guards fire before the id is used.
 
 ## Test output (driver-appended)
