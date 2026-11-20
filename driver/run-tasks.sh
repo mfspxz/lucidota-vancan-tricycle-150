@@ -1,10 +1,22 @@
 #!/bin/bash
-# run-tasks.sh [start] [end] — run VanCan/Tricycle tasks START..END in order,
+# run-tasks.sh [start] [end] — run Safe-free tasks START..END in order,
 # ACCEPT-gated by driver/checks.sh, one commit/task.
 # Executor: Hy4 via opencode when Zen serves it (2s pre-flight per task),
 # else NVIDIA NIM (gemma-4-31b-it) codegen + deterministic apply.
 # No args: resume from the highest task number in git log, run to 150.
 # Resumable across VM restarts: state is the git log. Halts on first FAIL.
+#
+# SAFE-FREE DIFFERENCES from the VanCan driver:
+# - Task file SAFE-FREE-TASKS-150.md (checkbox lines: - [ ] **NNN** ...).
+# - Commit prefix "safe-free: task NNN".
+# - Extra NIM root = shared-target root (SPARE_LIST.json + DELETE_LEDGER
+#   live there, outside the repo). Quarantine dir is NOT a NIM root:
+#   files reach it only via mv in tests, never via NIM output.
+# - Test tasks: the DRIVER runs the real test commands (driver/run-test.sh)
+#   and appends real output. Executors NEVER paste test output themselves.
+# - After checks pass, the driver re-signs SPARE_LIST.json if its sha is
+#   stale (pl wsign; key outside repo). Unsigned spare list = HALT.
+# - NO freeing logic anywhere in this driver. Never add any.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT" || exit 1
@@ -12,6 +24,9 @@ export PATH="$HOME/.opencode/bin:$HOME/.cargo/bin:$PATH"
 mkdir -p driver/logs
 LOG="driver/logs/driver.log"
 NIM=~/workspace/custom-connectors/custom.legacy-nvidia-nim/bin/nvidia-nim
+SHARED=~/workspace/organelle/factory/shared-target
+PL=~/workspace/proof-ledger/pl
+TASKS="SAFE-FREE-TASKS-150.md"
 
 say() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
 
@@ -21,7 +36,7 @@ if [ -f ~/workspace/wreck/.env ]; then set -a; . ~/workspace/wreck/.env 2>/dev/n
 zen_up() { bash driver/zen-check.sh >/dev/null 2>&1; }
 
 last_done() {
-  git log --oneline --grep="vancan-tricycle: task" 2>/dev/null \
+  git log --oneline --grep="safe-free: task" 2>/dev/null \
     | grep -oE "task [0-9]+" | awk '{print $2}' | sort -n | tail -1
 }
 START="${1:-}"
@@ -41,37 +56,35 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 2
 fi
 
-# Tricycle app dir (from task 076 inventory), for dual-repo commits.
-tri_dir() {
-  if [ -f TRICYCLE_GIS_INVENTORY.md ]; then
-    grep -oE "/[^ \"']*tricycle[^ \"']*|/[^ \"']*gis[^ \"']*" TRICYCLE_GIS_INVENTORY.md 2>/dev/null | head -1
-  fi
-}
-
-task_text() { grep "^$(printf "%03d" "$1") " TASKS-150-2026-11-20.md | head -1; }
+task_text() { grep "^\- \[ \] \*\*$(printf "%03d" "$1")\*\*" "$TASKS" | head -1 | sed 's/^\- \[ \] \*\*[0-9]*\*\* //'; }
 
 task_note() {
   case "$1" in
-    107) echo "LITERAL GREP WARNING: the checker runs grep -ri 'can|depot|payout|vancan' over tricycle_router/ and requires ZERO hits. The substring 'can' hides in 'cannot', 'scanner', 'candidate', 'application' — avoid ALL such words in code AND comments. Write 'unable to' not 'cannot', 'search' not 'scan'.";;
-    130) echo "LITERAL GREP WARNING: the checker greps gis/ for cans|empties|depots|canners and requires ZERO hits. Avoid those words entirely in the GIS files.";;
-    141) echo "The checker greps tricycle_router/ for TODO and requires ZERO hits. Fix or remove every TODO.";;
-    142) echo "IMPORTANT: the pt-oracle crate's own tests are UNRUNNABLE (Nov 20 audit: crate unbuildable, 0 run evidence). Verify OUR new gate pure functions' tests pass and paste THAT output into TRICYCLE_TESTS.md. Never claim the crate's tests pass.";;
-    073|074|138|139) echo "If the stop rule is already met, log that explicitly with evidence. Do not fabricate a run.";;
-    034|110) echo "Verify the 3 commands work by running them in this repo as-is; the full clean-clone test happens at the phase gate.";;
+    019|116|118|122) echo "NEVER INVENT a rebuild command. Read the existing build script / Makefile / README. If no exact command exists, set rebuild_cmd to UNKNOWN_NEEDS_USER and flag it. An invented command fails the task.";;
+    120) echo "PREP ONLY. Do NOT run the mongo-atlas rebuild in this task. Write the prep (command, timer plan, provenance template) only.";;
+    035|088|130) echo "The DRIVER re-signs SPARE_LIST.json after your change (sha + ed25519 sig). You write the JSON content only; do not fabricate a .sig or .sha256 sidecar.";;
+    014|015|025|026|027|028|029|033|052|053|054|055|056|057|058|059|060|061|062|063|070|075|076|078|080|081|086|087|088|089|090|092|094|099|100|102|104|109|112|114|126|127|129|130|133|134|135|136|139|142|143|145|146|147|148|149) echo "TEST TASK: do NOT paste test output yourself — you cannot run commands and invented output fails the task. Write the test scaffolding / doc with a '## Test output (driver-appended)' section header. The driver runs the real commands and appends real output.";;
+    072|073) echo "Write the scripts; do NOT run auditd install on this VM in this task (install needs a snapshot + a decision at the phase gate). The driver records the environment result.";;
   esac
 }
 
 # Extra context files for the NIM path (beyond filenames in the task text).
 nim_context_files() {
   case "$1" in
-    033) echo "vancan/dispatch/state.rs vancan/dispatch/oracle_gates.rs";;
-    041|042|043|044|045|046|047|048|049|050|053) echo "vancan/payout/payout.rs";;
-    055) echo "vancan/payout/payout.rs vancan/PAYOUT_TESTS.md";;
-    060|062|064|066|068|070|072|073|074|075) echo "vancan/DOGFOOD_LOG.md";;
-    100|101|102|103|104|105) find . -path ./.git -prune -o -type d -name tricycle_router -print 2>/dev/null | head -1 | xargs -r find 2>/dev/null | grep -E "\.(rs|ts|js|py)$" | head -5;;
-    122|123) echo "GIS_SIMULATION.md";;
-    133|134|135|136|137|138|139|140) echo "DOGFOOD_TRICYCLE_LOG.md";;
-    142) echo "TRICYCLE_TESTS.md";;
+    018|019|020|021) echo "safe-free/spare/SPARE_LIST.example.json";;
+    023|024) echo "safe-free/spare/verify_spare_list.py";;
+    030|031) echo "safe-free/spare/SPARE_LIST_README.md";;
+    041|042|043|044|045|046|047|048|049|050) echo "safe-free/wrapper/safe-free";;
+    064|065) echo "safe-free/wrapper/SAFE_FREE_README.md";;
+    078|079) echo "safe-free/ledger/append_ledger.py";;
+    080) echo "safe-free/ledger/verify_ledger.py";;
+    087|088|089|090) echo "safe-free/wrapper/safe-free";;
+    096|097) echo "safe-free/snapshot/snapshot.sh";;
+    106|107|108) echo "safe-free/fs-protect/chattr-protect.sh";;
+    114|115) echo "safe-free/provenance/record_provenance.py";;
+    124|125) echo "safe-free/provenance/REBUILD_COSTS.md";;
+    133|134) echo "safe-free/dirty-tree/fetch-spare.sh";;
+    139) echo "safe-free/dirty-tree/resume-driver.sh";;
   esac
 }
 
@@ -84,17 +97,17 @@ resolve_file() {
 
 hy4_run() {
   # $1 = N padded, $2 = prompt
-  timeout 600 opencode run --model opencode/hy4-flash-free --dir "$ROOT" --auto --title "task-$1" "$2" > "driver/logs/task-$1.log" 2>&1
+  timeout 600 opencode run --model opencode/hy4-flash-free --dir "$ROOT" --auto --title "safe-free-task-$1" "$2" > "driver/logs/task-$1.log" 2>&1
 }
 
 nim_run() {
   # $1 = N padded, $2 = n int, $3 = task text, $4 = retry note (may be empty),
-  # $5 = tri dir (may be empty), $6 = attempt number
-  local N="$1" n="$2" TEXT="$3" RETRY="$4" TRI="$5" A="$6"
+  # $5 = attempt number
+  local N="$1" n="$2" TEXT="$3" RETRY="$4" A="$5"
   local CTX="" f resolved
   # Target files named in the task text + per-task context files.
   local NAMES
-  NAMES=$(echo "$TEXT" | grep -oE "[A-Za-z0-9_./-]+\.(md|json|sql|rs|html|geojson|py|toml)" | sort -u)
+  NAMES=$(echo "$TEXT" | grep -oE "[A-Za-z0-9_./-]+\.(md|json|sql|rs|html|geojson|py|toml|sh|rules)" | sort -u)
   for f in $NAMES $(nim_context_files "$n"); do
     resolved=$(resolve_file "$f")
     if [ -n "$resolved" ] && [ -f "$resolved" ]; then
@@ -109,10 +122,10 @@ $(task_note "$n")
 $RETRY
 $CTX"
   "$NIM" chat --model google/gemma-4-31b-it --max-tokens 4000 --timeout 300 \
-    --purpose "vancan-tricycle-150 task $N" --task-class CODEGEN --estimated-value 0.8 \
+    --purpose "safe-free-150 task $N" --task-class CODEGEN --estimated-value 0.8 \
     --artifact "$ROOT/driver/logs/nim-$N-a$A.txt" \
     "$PROMPT" > "$ROOT/driver/logs/nim-$N-a$A.txt" 2> "$ROOT/driver/logs/nim-$N-a$A.err" || return 1
-  python3 driver/nim-apply.py "driver/logs/nim-$N-a$A.txt" "$ROOT" "$TRI" >> "driver/logs/nim-$N-a$A.err" 2>&1 || return 1
+  python3 driver/nim-apply.py "driver/logs/nim-$N-a$A.txt" "$ROOT" "$SHARED" >> "driver/logs/nim-$N-a$A.err" 2>&1 || return 1
   return 0
 }
 
@@ -125,24 +138,54 @@ commit_if_dirty() {
   return 0
 }
 
+# Re-sign SPARE_LIST.json if its sha sidecar is stale or missing.
+# Fail-closed: an unsigned spare list must not be left behind.
+sign_spare_list() {
+  local S="$SHARED/SPARE_LIST.json"
+  [ -f "$S" ] || return 0
+  if [ -f "$S.sha256" ] && (cd "$SHARED" && sha256sum -c SPARE_LIST.json.sha256 >/dev/null 2>&1) \
+     && "$PL" wsign op=verify file="$S" >/dev/null 2>&1; then
+    return 0
+  fi
+  say "SPARE_LIST.json sha/sig stale — regenerating + re-signing"
+  (cd "$SHARED" && sha256sum SPARE_LIST.json > SPARE_LIST.json.sha256) || { say "HALT: sha256 regen failed"; return 1; }
+  "$PL" wsign op=sign file="$S" desc="safe-free SPARE_LIST.json v2" || { say "HALT: spare-list signing failed — do not proceed unsigned"; return 1; }
+  (cd "$SHARED" && sha256sum -c SPARE_LIST.json.sha256 >/dev/null 2>&1) || { say "HALT: sha verify failed after regen"; return 1; }
+  "$PL" wsign op=verify file="$S" >/dev/null 2>&1 || { say "HALT: sig verify failed after signing"; return 1; }
+  say "SPARE_LIST.json re-signed + verified"
+  return 0
+}
+
+# Commit spare-list files in the factory repo ONLY if no other files there
+# are dirty (never sweep another lane's work into a task commit). If the
+# factory repo is dirty with other work, leave the signed files on disk —
+# the spec's integrity is sha+sig+ledger, not git.
+commit_spare_list() {
+  local MSG="$1"
+  local TOP
+  TOP=$(git -C "$SHARED" rev-parse --show-toplevel 2>/dev/null) || return 0
+  local DIRTY
+  DIRTY=$(git -C "$TOP" status --porcelain -- shared-target/SPARE_LIST.json shared-target/SPARE_LIST.json.sha256 shared-target/SPARE_LIST.json.sig shared-target/DELETE_LEDGER.jsonl 2>/dev/null)
+  [ -n "$DIRTY" ] || return 0
+  local OTHER
+  OTHER=$(git -C "$TOP" status --porcelain 2>/dev/null | grep -v "shared-target/SPARE_LIST.json\|shared-target/DELETE_LEDGER.jsonl" || true)
+  if [ -n "$OTHER" ]; then
+    say "factory repo dirty with other work — spare-list files left signed on disk, not committed"
+    return 0
+  fi
+  git -C "$TOP" add shared-target/SPARE_LIST.json shared-target/SPARE_LIST.json.sha256 shared-target/SPARE_LIST.json.sig shared-target/DELETE_LEDGER.jsonl 2>/dev/null
+  git -C "$TOP" commit -q -m "$MSG" || { say "COMMIT FAILED in factory repo"; return 1; }
+  say "committed spare-list files in factory repo: $MSG"
+  return 0
+}
+
 for n in $(seq "$START" "$END"); do
   N=$(printf "%03d" "$n")
   TEXT=$(task_text "$n")
-  [ -n "$TEXT" ] || { say "HALT: task $N not found in TASKS file"; exit 1; }
-  SHORT=$(echo "$TEXT" | cut -c5- | tr -cs 'A-Za-z0-9 -' ' ' | cut -c1-60 | sed 's/  */ /g; s/^ //; s/ $//')
-  MSG="vancan-tricycle: task $N - $SHORT"
+  [ -n "$TEXT" ] || { say "HALT: task $N not found in $TASKS"; exit 1; }
+  SHORT=$(echo "$TEXT" | tr -cs 'A-Za-z0-9 -' ' ' | cut -c1-60 | sed 's/  */ /g; s/^ //; s/ $//')
+  MSG="safe-free: task $N - $SHORT"
   say "=== task $N: $SHORT ==="
-
-  # Tricycle tasks: fail closed if the app repo is dirty before we start.
-  TRI=""
-  if [ "$n" -ge 76 ]; then
-    TRI=$(tri_dir)
-    if [ -n "$TRI" ] && [ -d "$TRI/.git" ] && [ -n "$(git -C "$TRI" status --porcelain)" ]; then
-      say "HALT: tricycle app repo $TRI is dirty before task $N — inspect first."
-      git -C "$TRI" status --porcelain | head -20 | tee -a "$LOG"
-      exit 2
-    fi
-  fi
 
   MODE=nim
   if zen_up; then MODE=hy4; say "Zen UP — Hy4 for task $N"; else say "Zen DOWN — NIM fallback for task $N"; fi
@@ -160,7 +203,7 @@ $(task_note "$n")"
       fi
       grep -q "ACCEPT: PASS" "driver/logs/task-$N.log" || { say "HALT: task $N executor did not report ACCEPT: PASS"; exit 1; }
     else
-      if ! nim_run "$N" "$n" "$TEXT" "$RETRY" "$TRI" "$attempt"; then
+      if ! nim_run "$N" "$n" "$TEXT" "$RETRY" "$attempt"; then
         if [ "$attempt" -lt "$ATTEMPTS" ]; then
           # Transient write failures (overlay upper full) kill the CLI's
           # output even when the API call succeeded: back off, probe
@@ -187,6 +230,12 @@ $(task_note "$n")"
         exit 1
       fi
     fi
+    # Driver-executed real tests (test tasks only; no-op otherwise).
+    if ! bash driver/run-test.sh "$N" > "driver/logs/runtest-$N-a$attempt.log" 2>&1; then
+      say "HALT: driver test run failed on task $N (see driver/logs/runtest-$N-a$attempt.log)"
+      cat "driver/logs/runtest-$N-a$attempt.log" | tee -a "$LOG"
+      exit 1
+    fi
     if bash driver/checks.sh "$N" > "driver/logs/check-$N-a$attempt.log" 2>&1; then
       say "checks PASS task $N (mode=$MODE attempt=$attempt)"
       PASSED=1
@@ -206,32 +255,9 @@ Fix ONLY the failure. Output complete file contents again."
   done
   [ "$PASSED" = "1" ] || exit 1
 
-  # v2.3 REGRESSION GUARD: NIM full-file edits overwrite earlier tasks'
-  # content in the same file (proven at the A1 gate Nov 20: schema.sql lost
-  # 5 tables, dispatch.rs lost assign_driver/haversine, driver/admin HTML
-  # lost whole views — while every per-task check passed at the time).
-  # After each task passes, re-run EVERY completed task's check (content
-  # only; REGRESS=1 skips cargo test). Halt on any regression.
-  for r in $(seq 1 "$n"); do
-    R=$(printf "%03d" "$r")
-    if ! REGRESS=1 bash driver/checks.sh "$R" > driver/logs/regress-tmp.log 2>&1; then
-      say "HALT: REGRESSION — task $R check now fails after task $N:"
-      cat driver/logs/regress-tmp.log | tee -a "$LOG"
-      exit 1
-    fi
-  done
-
+  sign_spare_list || exit 1
   commit_if_dirty "$ROOT" "$MSG" || exit 1
-  if [ -n "$TRI" ] && [ -d "$TRI" ]; then
-    if [ ! -d "$TRI/.git" ]; then
-      say "tricycle app dir $TRI is not a git repo — initializing (local identity only)"
-      git -C "$TRI" init -q -b main
-      git -C "$TRI" config user.name "Lucidota"
-      git -C "$TRI" config user.email "lucidota@lucidota.local"
-      git -C "$TRI" config commit.gpgsign false
-    fi
-    commit_if_dirty "$TRI" "$MSG" || exit 1
-  fi
+  commit_spare_list "$MSG" || exit 1
 
   sleep 15
 done

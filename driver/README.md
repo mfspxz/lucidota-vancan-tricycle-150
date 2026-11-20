@@ -1,61 +1,56 @@
-# Driver — how the 150 tasks run
+# Safe-free driver — STAGING
 
-## Run
+Built Nov 20, 2026 while the VanCan A1 batch runs. Lives OUTSIDE the repo
+until install, so it cannot pollute the VanCan driver's working tree.
 
-```bash
-bash driver/run-tasks.sh            # resume from git log, run to 150
-bash driver/run-tasks.sh 1 10       # tasks 001-010 only (validation batch)
-bash driver/run-tasks.sh 36 55      # one phase
-```
+## Files
 
-## Loop (per task)
+- `run-tasks.sh` — sequential driver, adapted from the VanCan driver v2.2.
+  Zen pre-flight + Hy4, else NIM fallback + `nim-apply.py`. Extra NIM root
+  = shared-target root (SPARE_LIST.json + DELETE_LEDGER.jsonl live there).
+  After checks pass, re-signs SPARE_LIST.json if sha/sig is stale
+  (fail-closed). Commits spare-list files in the factory repo ONLY when
+  no other files there are dirty. NO freeing logic anywhere.
+- `checks.sh` — deterministic ACCEPT checks, 150 explicit cases + generic
+  fallback. Test tasks verify the DRIVER-appended output in
+  SAFE_FREE_TESTS.md (header + verdict), never executor-pasted output.
+  Tasks whose verdict depends on auditd accept PASS or BLOCKED-with-evidence
+  (075, 076, 086, 092, 109, 112, 142, 149) — the phase gate reviews those.
+- `run-test.sh` — runs the REAL test commands for test tasks and appends
+  real output to SAFE_FREE_TESTS.md. This is the honest-test machinery:
+  the NIM executor cannot run commands, so without this, test output
+  would be invented. Contains raw `rm -rf` ONLY in the spec's own chaos
+  tests (146, 149) against /tmp dummies — the ban-list check exempts this
+  file explicitly (documented in its header).
+- `PROMPT-HEADER.md`, `PROMPT-HEADER-NIM.md` — locked rules, fixed CLI
+  interfaces the driver calls exactly, layout map, output format.
+- `nim-apply.py`, `zen-check.sh` — verbatim copies from the VanCan driver.
 
-1. Prompt = `driver/PROMPT-HEADER.md` + task text + per-task note.
-2. `opencode run --model opencode/hy4-flash-free --dir <repo> --auto`
-   (600s timeout). Output to `driver/logs/task-NNN.log`.
-3. Executor must end with `ACCEPT: PASS`.
-4. `driver/checks.sh NNN` must pass (deterministic: file/grep/cargo test).
-5. v2.3 REGRESSION GUARD: re-run every completed task's check (content
-   only; `REGRESS=1` skips cargo test). NIM full-file edits overwrite
-   earlier tasks' content in the same file — proven at the A1 gate Nov 20
-   (schema.sql lost 5 tables, dispatch.rs lost assign_driver/haversine,
-   driver/admin HTML lost whole views, while every per-task check passed
-   at the time). Halt on any regression.
-6. Commit in programme repo (and tricycle app repo, if touched) with
-   `vancan-tricycle: task NNN - <short>`. Sleep 15s. Next task.
+## Install (after the VanCan A1 batch completes — NOT before)
 
-## Halts (fail-closed, fix and re-run to resume)
+1. `cd ~/workspace/vancan-tricycle-150 && git checkout -b safe-free-protect`
+2. `cp ~/workspace/user/files/safe-free-150-tasks_8_8qp2.md SAFE-FREE-TASKS-150.md`
+3. `cp ~/workspace/safe-free-driver-staging/* driver/` (replaces the
+   VanCan driver files ON THIS BRANCH ONLY — main keeps the VanCan driver)
+4. `chmod +x driver/*.sh driver/*.py`
+5. Sign the work order + driver files (`pl wsign`), verify sidecars.
+6. `git add -A && git commit -m "safe-free: branch + driver + work order"`
+7. `bash driver/run-tasks.sh 1 150` (or per-section batches with phase gates)
 
-- No opencode credentials / no OPENCODE_API_KEY → exit 2 (main chat wires).
-- Executor fails, times out, or no `ACCEPT: PASS` → exit 1.
-- Checks fail → exit 1, tree left dirty for inspection.
-- Programme repo dirty at start, or tricycle app repo dirty before a
-  tricycle task → exit 2 (never sweep someone else's uncommitted work into a
-  task commit).
-- NIM call/apply failure → 60s backoff + writability probe before the one
-  retry; if writes are failing (overlay upper full), halt with that
-  diagnosis instead of burning another NIM call.
+## Design decisions (recorded, not re-litigated)
 
-## Logs
-
-- Per-attempt files: `driver/logs/nim-NNN-a<attempt>.txt/.err`,
-  `driver/logs/check-NNN-a<attempt>.log` (attempt 1 forensics survive a
-  retry). Hy4: `driver/logs/task-NNN.log`. Driver: `driver/logs/driver.log`.
-
-## State
-
-- Progress = git log (highest `vancan-tricycle: task NNN`). No state file.
-- Logs: `driver/logs/` (gitignored).
-
-## Phase gates (orchestrator, not the driver)
-
-At each phase boundary the orchestrator spot-runs the test suites,
-re-reads the phase outputs, flips the Notion phase row, and reports to
-Zack in the pt-oracle side chat. DONE = all 150 + 3 clean VanCan sim
-runs + 3 clean tricycle dry runs + 0 payout errors + 0 cross-contamination.
-
-## Audit constraint
-
-pt-oracle crate is NOT a working truth gate (Nov 20 deep audit). All
-"oracle gates" are new deterministic pure functions in the apps.
-Never import/call/cite the crate as working.
+- Quarantine = `~/workspace/quarantine/` (same btrfs fs as shared-target).
+  Literal `/quarantine` is the wrong filesystem (overlay root).
+- Snapshots live in `~/workspace/snapshots/`; ledger backups in
+  `~/workspace/ledger-backup/`.
+- SPARE_LIST.json signing uses `pl wsign` (ed25519, key outside repo).
+  The driver re-signs after every task that touches it.
+- Test tasks: executor writes scaffolding + section header; driver runs
+  the real commands and appends real output. No executor-pasted output
+  is ever accepted as test evidence.
+- auditd almost certainly cannot run in this VM. Those tests record
+  BLOCKED with evidence and the phase gate reviews them. Never fake a
+  live auditd.
+- Task 120 (mongo-atlas rebuild) is PREP ONLY. The real 31-min rebuild
+  happens in the write window (checklist step 6), not inside a task.
+- Task 121 accepts "rebuild pending" until the window rebuild runs.
