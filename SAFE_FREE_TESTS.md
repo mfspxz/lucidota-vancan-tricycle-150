@@ -647,3 +647,9 @@ record exit=0
 ```
 RESULT: PASS
 
+## Task 092 — ledger/ausearch cross-check
+```text
+auditd unavailable — cross-check needs ausearch; BLOCKED, not faked.
+```
+RESULT: BLOCKED
+
