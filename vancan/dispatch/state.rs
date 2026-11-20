@@ -1,50 +1,62 @@
-/// VanCan State Machine
-/// Handles transitions for simulated lots.
-/// All transitions must be deterministic.
-/// Illegal transitions result in a DENY result.
+/// VanCan lot state machine — deterministic, pure.
+/// States (spec: lot_state.md, schema.sql events):
+/// LOT_POSTED -> DRIVER_ASSIGNED -> PICKED_UP -> DEPOT_RECEIPT_ENTERED
+/// -> PAYOUT_SPLIT -> PAYOUT_PAID. Illegal transition = DENY + log.
+/// No skipping states, no returning to previous states.
 
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub enum LotState {
-    Created,
-    Assigned,
+    LotPosted,
+    DriverAssigned,
     PickedUp,
-    Delivered,
-    Paid,
+    DepotReceiptEntered,
+    PayoutSplit,
+    PayoutPaid,
+}
+
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub enum StateEvent {
+    Assign,
+    PickUp,
+    EnterReceipt,
+    SplitPayout,
+    Pay,
 }
 
 #[derive(Debug, PartialEq)]
 pub enum TransitionResult {
-    ALLOW(LotState),
-    DENY(String),
+    Allow(LotState),
+    Deny(String),
 }
 
 pub struct StateMachine;
 
 impl StateMachine {
-    /// Pure function to determine the next state.
-    /// Returns ALLOW(newState) or DENY(reason).
+    /// Pure function: next state for (current, event), or DENY with reason.
     pub fn transition(current: LotState, event: StateEvent) -> TransitionResult {
         match (current, event) {
-            (LotState::Created, StateEvent::Assign) => TransitionResult::ALLOW(LotState::Assigned),
-            (LotState::Assigned, StateEvent::PickUp) => TransitionResult::ALLOW(LotState::PickedUp),
-            (LotState::PickedUp, StateEvent::Deliver) => TransitionResult::ALLOW(LotState::Delivered),
-            (LotState::Delivered, StateEvent::Pay) => TransitionResult::ALLOW(LotState::Paid),
-            
-            // All other transitions are illegal
-            (state, event) => TransitionResult::DENY(format!(
-                "Illegal transition: cannot {:?} while in state {:?}", 
+            (LotState::LotPosted, StateEvent::Assign) => {
+                TransitionResult::Allow(LotState::DriverAssigned)
+            }
+            (LotState::DriverAssigned, StateEvent::PickUp) => {
+                TransitionResult::Allow(LotState::PickedUp)
+            }
+            (LotState::PickedUp, StateEvent::EnterReceipt) => {
+                TransitionResult::Allow(LotState::DepotReceiptEntered)
+            }
+            (LotState::DepotReceiptEntered, StateEvent::SplitPayout) => {
+                TransitionResult::Allow(LotState::PayoutSplit)
+            }
+            (LotState::PayoutSplit, StateEvent::Pay) => {
+                TransitionResult::Allow(LotState::PayoutPaid)
+            }
+            // All other transitions are illegal.
+            (state, event) => TransitionResult::Deny(format!(
+                "Illegal transition: cannot {:?} while in state {:?}",
                 event, state
             )),
         }
     }
-}
-
-#[derive(Debug, PartialEq)]
-pub enum StateEvent {
-    Assign,
-    PickUp,
-    Deliver,
-    Pay,
 }
 
 #[cfg(test)]
@@ -53,36 +65,84 @@ mod tests {
 
     #[test]
     fn test_legal_transitions() {
-        assert_eq!(StateMachine::transition(LotState::Created, StateEvent::Assign), TransitionResult::ALLOW(LotState::Assigned));
-        assert_eq!(StateMachine::transition(LotState::Assigned, StateEvent::PickUp), TransitionResult::ALLOW(LotState::PickedUp));
-        assert_eq!(StateMachine::transition(LotState::PickedUp, StateEvent::Deliver), TransitionResult::ALLOW(LotState::Delivered));
-        assert_eq!(StateMachine::transition(LotState::Delivered, StateEvent::Pay), TransitionResult::ALLOW(LotState::Paid));
+        assert_eq!(
+            StateMachine::transition(LotState::LotPosted, StateEvent::Assign),
+            TransitionResult::Allow(LotState::DriverAssigned)
+        );
+        assert_eq!(
+            StateMachine::transition(LotState::DriverAssigned, StateEvent::PickUp),
+            TransitionResult::Allow(LotState::PickedUp)
+        );
+        assert_eq!(
+            StateMachine::transition(LotState::PickedUp, StateEvent::EnterReceipt),
+            TransitionResult::Allow(LotState::DepotReceiptEntered)
+        );
+        assert_eq!(
+            StateMachine::transition(
+                LotState::DepotReceiptEntered,
+                StateEvent::SplitPayout
+            ),
+            TransitionResult::Allow(LotState::PayoutSplit)
+        );
+        assert_eq!(
+            StateMachine::transition(LotState::PayoutSplit, StateEvent::Pay),
+            TransitionResult::Allow(LotState::PayoutPaid)
+        );
     }
 
     #[test]
     fn test_illegal_transitions() {
-        // Cannot pay before delivery
-        match StateMachine::transition(LotState::Created, StateEvent::Pay) {
-            TransitionResult::DENY(_) => {},
-            _ => panic!("Should have been DENY"),
-        }
+        // Cannot pay before the payout is split.
+        assert!(matches!(
+            StateMachine::transition(LotState::LotPosted, StateEvent::Pay),
+            TransitionResult::Deny(_)
+        ));
+        // Cannot pick up before assignment.
+        assert!(matches!(
+            StateMachine::transition(LotState::LotPosted, StateEvent::PickUp),
+            TransitionResult::Deny(_)
+        ));
+        // Cannot enter a receipt before pickup.
+        assert!(matches!(
+            StateMachine::transition(LotState::DriverAssigned, StateEvent::EnterReceipt),
+            TransitionResult::Deny(_)
+        ));
+        // Cannot split before the receipt is entered.
+        assert!(matches!(
+            StateMachine::transition(LotState::PickedUp, StateEvent::SplitPayout),
+            TransitionResult::Deny(_)
+        ));
+        // Cannot re-assign after the payout is split.
+        assert!(matches!(
+            StateMachine::transition(LotState::PayoutSplit, StateEvent::Assign),
+            TransitionResult::Deny(_)
+        ));
+        // Terminal state: nothing leaves PAYOUT_PAID.
+        assert!(matches!(
+            StateMachine::transition(LotState::PayoutPaid, StateEvent::Pay),
+            TransitionResult::Deny(_)
+        ));
+    }
 
-        // Cannot pick up before assignment
-        match StateMachine::transition(LotState::Created, StateEvent::PickUp) {
-            TransitionResult::DENY(_) => {},
-            _ => panic!("Should have been DENY"),
+    #[test]
+    fn test_full_run() {
+        // Walk the whole chain; every step ALLOWs.
+        let mut s = LotState::LotPosted;
+        for (ev, next) in [
+            (StateEvent::Assign, LotState::DriverAssigned),
+            (StateEvent::PickUp, LotState::PickedUp),
+            (StateEvent::EnterReceipt, LotState::DepotReceiptEntered),
+            (StateEvent::SplitPayout, LotState::PayoutSplit),
+            (StateEvent::Pay, LotState::PayoutPaid),
+        ] {
+            match StateMachine::transition(s, ev) {
+                TransitionResult::Allow(n) => {
+                    assert_eq!(n, next);
+                    s = n;
+                }
+                TransitionResult::Deny(reason) => panic!("unexpected DENY: {}", reason),
+            }
         }
-
-        // Cannot deliver before pickup
-        match StateMachine::transition(LotState::Assigned, StateEvent::Deliver) {
-            TransitionResult::DENY(_) => {},
-            _ => panic!("Should have been DENY"),
-        }
-
-        // Cannot re-assign after delivery
-        match StateMachine::transition(LotState::Delivered, StateEvent::Assign) {
-            TransitionResult::DENY(_) => {},
-            _ => panic!("Should have been DENY"),
-        }
+        assert_eq!(s, LotState::PayoutPaid);
     }
 }

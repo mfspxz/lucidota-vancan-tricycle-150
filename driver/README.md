@@ -15,7 +15,13 @@ bash driver/run-tasks.sh 36 55      # one phase
    (600s timeout). Output to `driver/logs/task-NNN.log`.
 3. Executor must end with `ACCEPT: PASS`.
 4. `driver/checks.sh NNN` must pass (deterministic: file/grep/cargo test).
-5. Commit in programme repo (and tricycle app repo, if touched) with
+5. v2.3 REGRESSION GUARD: re-run every completed task's check (content
+   only; `REGRESS=1` skips cargo test). NIM full-file edits overwrite
+   earlier tasks' content in the same file — proven at the A1 gate Nov 20
+   (schema.sql lost 5 tables, dispatch.rs lost assign_driver/haversine,
+   driver/admin HTML lost whole views, while every per-task check passed
+   at the time). Halt on any regression.
+6. Commit in programme repo (and tricycle app repo, if touched) with
    `vancan-tricycle: task NNN - <short>`. Sleep 15s. Next task.
 
 ## Halts (fail-closed, fix and re-run to resume)

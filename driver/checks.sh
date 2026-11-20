@@ -3,6 +3,9 @@
 # Usage: bash driver/checks.sh NNN   (run from the programme repo root)
 # Exit 0 = ACCEPT PASS, 1 = FAIL (reason on stdout).
 # Rule: a task is NOT done unless this passes. No LLM self-grading counts.
+# Self-sufficient PATH: cargo lives in ~/.cargo/bin, not on a bare exec's
+# PATH (caught at the A1 gate Nov 20 — 033 "failed" only for that reason).
+export PATH="$HOME/.opencode/bin:$HOME/.cargo/bin:$PATH"
 set -u
 N="$1"
 TASKS="TASKS-150-2026-11-20.md"
@@ -13,7 +16,11 @@ need_dir() { [ -d "$1" ] || fail "missing dir: $1"; }
 need_grep() { grep -qi -- "$2" "$1" 2>/dev/null || fail "missing '$2' in $1"; }
 need_grep_cs() { grep -q -- "$2" "$1" 2>/dev/null || fail "missing '$2' in $1"; }
 zero_grep() { local c; c=$(grep -ri -- "$2" "$1" 2>/dev/null | wc -l); [ "$c" = "0" ] || fail "$c forbidden hits for '$2' in $1"; }
-cargo_ok() { (cd vancan && cargo test --quiet 2>&1 | tail -3) || fail "cargo test failed in vancan/"; }
+# REGRESS=1 skips cargo test (regression sweeps check content preservation,
+# not tests; the task's own check already ran cargo test for real).
+# NOTE: the old version piped cargo test through `tail -3`, whose exit 0
+# masked every cargo failure (pipefail bug, caught at the A1 gate Nov 20).
+cargo_ok() { [ -n "${REGRESS:-}" ] && return 0; (cd vancan && cargo test --quiet > ../driver/logs/cargo-test.log 2>&1) || fail "cargo test failed in vancan/ (see driver/logs/cargo-test.log)"; }
 valid_json() { python3 -m json.tool "$1" >/dev/null 2>&1 || fail "invalid JSON: $1"; }
 task_text() { grep "^$N " "$TASKS" | head -1; }
 
@@ -42,17 +49,21 @@ case "$N" in
   014) need_grep vancan/schema.sql "depot_count"; need_grep vancan/schema.sql "rejected_count"; need_grep vancan/schema.sql "total_redeemed_cents"; need_grep vancan/schema.sql "is_simulated";;
   015) need_grep vancan/schema.sql "canner_cents"; need_grep vancan/schema.sql "driver_cents"; need_grep vancan/schema.sql "vancan_cents";;
   016) need_grep vancan/schema.sql "LOT_POSTED"; need_grep vancan/schema.sql "PAYOUT_PAID";;
-  017) f=$(ls vancan/canner/*.html 2>/dev/null | head -1); [ -n "$f" ] || fail "no html in vancan/canner/"; need_grep "$f" "estimated"; need_grep "$f" "pickup";;
-  018) f=$(ls vancan/canner/*.html 2>/dev/null | head -1); [ -n "$f" ] || fail "no html in vancan/canner/"; need_grep_cs "$f" "You get 69%";;
-  019) f=$(ls vancan/canner/*.html 2>/dev/null | head -1); [ -n "$f" ] || fail "no html in vancan/canner/"; need_grep "$f" "rejected";;
-  020) f=$(ls vancan/driver/*.html 2>/dev/null | head -1); [ -n "$f" ] || fail "no html in vancan/driver/"; need_grep "$f" "distance"; need_grep "$f" "pickup";;
-  021) f=$(ls vancan/driver/*.html 2>/dev/null | head -1); [ -n "$f" ] || fail "no html in vancan/driver/"; need_grep "$f" "Accept"; need_grep vancan/dispatch/oracle_gates.rs "DENY";;
-  022) f=$(ls vancan/driver/*.html 2>/dev/null | head -1); [ -n "$f" ] || fail "no html in vancan/driver/"; need_grep "$f" "PICKED_UP"; need_grep "$f" "SIMULATED";;
-  023) f=$(ls vancan/driver/*.html 2>/dev/null | head -1); [ -n "$f" ] || fail "no html in vancan/driver/"; need_grep "$f" "depot_count"; need_grep "$f" "rejected_count"; need_grep "$f" "is_simulated";;
-  024) f=$(ls vancan/driver/*.html 2>/dev/null | head -1); [ -n "$f" ] || fail "no html in vancan/driver/"; need_grep "$f" "DELIVERED_TO_DEPOT";;
-  025) f=$(ls vancan/admin/*.html 2>/dev/null | head -1); [ -n "$f" ] || fail "no html in vancan/admin/"; need_grep "$f" "canner payout";;
-  026) f=$(ls vancan/admin/*.html 2>/dev/null | head -1); [ -n "$f" ] || fail "no html in vancan/admin/"; need_grep "$f" "Reassign"; need_grep "$f" "reason";;
-  027) f=$(ls vancan/admin/*.html 2>/dev/null | head -1); [ -n "$f" ] || fail "no html in vancan/admin/"; need_grep "$f" "Correct Count";;
+  # NOTE (A1 gate fix Nov 20): these cases used to grep `ls *.html | head -1`,
+  # which checks whichever file sorts first — not the file the task touched.
+  # After later tasks added files, the checks grepped the wrong file and
+  # passed/failed on content that wasn't theirs. Each case now names its file.
+  017) need_file vancan/canner/post_lot.html; need_grep vancan/canner/post_lot.html "estimated"; need_grep vancan/canner/post_lot.html "pickup";;
+  018) need_file vancan/canner/my_lots.html; need_grep_cs vancan/canner/my_lots.html "You get 69%";;
+  019) need_file vancan/canner/lot_detail.html; need_grep vancan/canner/lot_detail.html "rejected";;
+  020) need_file vancan/driver/index.html; need_grep vancan/driver/index.html "distance"; need_grep vancan/driver/index.html "pickup";;
+  021) need_grep vancan/driver/index.html "Accept"; need_grep vancan/dispatch/oracle_gates.rs "DENY";;
+  022) need_grep vancan/driver/index.html "PICKED_UP"; need_grep vancan/driver/index.html "SIMULATED";;
+  023) need_file vancan/driver/depot_receipt.html; need_grep vancan/driver/depot_receipt.html "depot_count"; need_grep vancan/driver/depot_receipt.html "rejected_count"; need_grep vancan/driver/depot_receipt.html "is_simulated";;
+  024) need_grep vancan/driver/depot_receipt.html "DELIVERED_TO_DEPOT";;
+  025) need_grep vancan/admin/index.html "canner payout";;
+  026) need_file vancan/admin/reassign.html; need_grep vancan/admin/reassign.html "Reassign"; need_grep vancan/admin/reassign.html "reason";;
+  027) need_grep vancan/admin/index.html "Correct Count";;
   028) need_file vancan/dispatch/dispatch.rs; need_grep vancan/dispatch/dispatch.rs "assign_driver";;
   029) need_grep vancan/dispatch/dispatch.rs "haversine";;
   030) need_grep vancan/dispatch/oracle_gates.rs "DENY"; need_grep vancan/dispatch/oracle_gates.rs "active";;
@@ -76,7 +87,7 @@ case "$N" in
   048) cargo_ok; need_grep vancan/payout/payout.rs "negative";;
   049) cargo_ok; need_grep vancan/payout/payout.rs "REVIEW\|review";;
   050) cargo_ok; need_grep vancan/payout/payout.rs "REVIEW";;
-  051) for d in canner driver admin; do f=$(ls vancan/$d/*.html 2>/dev/null | head -1); [ -n "$f" ] || fail "no html in vancan/$d/"; need_grep "$f" "69%"; done;;
+  051) for d in canner driver admin; do grep -rq "69%" vancan/$d/*.html || fail "no 69% in any vancan/$d/*.html"; done;;
   052) need_grep vancan/payout/payout.rs "append";;
   053) cargo_ok; need_grep vancan/payout/payout.rs "depot";;
   054) f=$(grep -rl "REAL_PAYOUTS" vancan/ 2>/dev/null | head -1); [ -n "$f" ] || fail "REAL_PAYOUTS flag not found"; need_grep "$f" "REAL_PAYOUTS=false";;

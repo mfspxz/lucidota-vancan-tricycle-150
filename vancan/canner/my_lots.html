@@ -16,24 +16,30 @@
     <div id="lots-container">Loading lots...</div>
 
     <script>
-        // Simulation data - In production, this comes from the backend
+        // Simulation data - payout numbers are PRECOMPUTED by split_payout (Rust).
+        // The UI never re-implements payout math (locked rule: money math
+        // lives in exactly ONE place). In production these values come from
+        // the backend; here they are hardcoded from split_payout's output.
         const SIMULATED_LOTS = [
             {
                 id: "LOT-001",
                 status: "Completed",
                 total_deposit_cents: 1000, // $10.00
+                canner_cents: 690, // split_payout(1000).canner
                 is_simulated: true
             },
             {
                 id: "LOT-002",
                 status: "In Transit",
                 total_deposit_cents: 480, // $4.80
+                canner_cents: 331, // split_payout(480).canner
                 is_simulated: true
             },
             {
                 id: "LOT-003",
                 status: "Pending",
                 total_deposit_cents: 0,
+                canner_cents: 0,
                 is_simulated: true
             }
         ];
@@ -42,18 +48,12 @@
             return `$${(cents / 100).toFixed(2)}`;
         }
 
-        // Payout logic is deterministic and mirrors vancan/payout/payout.rs
-        // Canner always gets 69%
-        function calculateCannerShare(totalCents) {
-            return Math.floor(totalCents * 0.69);
-        }
-
         function renderLots() {
             const container = document.getElementById('lots-container');
             container.innerHTML = '';
 
             SIMULATED_LOTS.forEach(lot => {
-                const cannerCents = calculateCannerShare(lot.total_deposit_cents);
+                const cannerCents = lot.canner_cents;
                 const card = document.createElement('div');
                 card.className = 'lot-card';
                 

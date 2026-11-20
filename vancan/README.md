@@ -4,6 +4,16 @@ VanCan is a system for managing the collection of beverage containers.
 **Current Status: SIMULATION ONLY.** 
 No real-world pickups, depot trips, or financial transactions are permitted. All actions are simulated (`is_simulated=true`).
 
+## How to run VanCan locally in 3 commands
+
+```sh
+cd vancan
+cargo test
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000/canner/post_lot.html (canner), http://localhost:8000/driver/index.html (driver), or http://localhost:8000/admin/index.html (admin) in a browser. `cargo test` runs the dispatch, state machine, and oracle-gate unit tests. Everything is SIMULATED — no real pickups, no real money.
+
 ## How to do a SIMULATED Dogfood Run
 
 A "dogfood run" is a complete end-to-end walk-through of the system using simulated data to verify the state machine and payout logic.

@@ -206,6 +206,21 @@ Fix ONLY the failure. Output complete file contents again."
   done
   [ "$PASSED" = "1" ] || exit 1
 
+  # v2.3 REGRESSION GUARD: NIM full-file edits overwrite earlier tasks'
+  # content in the same file (proven at the A1 gate Nov 20: schema.sql lost
+  # 5 tables, dispatch.rs lost assign_driver/haversine, driver/admin HTML
+  # lost whole views — while every per-task check passed at the time).
+  # After each task passes, re-run EVERY completed task's check (content
+  # only; REGRESS=1 skips cargo test). Halt on any regression.
+  for r in $(seq 1 "$n"); do
+    R=$(printf "%03d" "$r")
+    if ! REGRESS=1 bash driver/checks.sh "$R" > driver/logs/regress-tmp.log 2>&1; then
+      say "HALT: REGRESSION — task $R check now fails after task $N:"
+      cat driver/logs/regress-tmp.log | tee -a "$LOG"
+      exit 1
+    fi
+  done
+
   commit_if_dirty "$ROOT" "$MSG" || exit 1
   if [ -n "$TRI" ] && [ -d "$TRI" ]; then
     if [ ! -d "$TRI/.git" ]; then

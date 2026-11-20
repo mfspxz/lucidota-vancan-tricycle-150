@@ -2,74 +2,74 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>VanCan Admin - Lot Management</title>
+    <title>VanCan Admin - All Lots</title>
     <style>
         body { font-family: sans-serif; padding: 20px; }
+        table { border-collapse: collapse; width: 100%; margin-bottom: 20px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+        th { background: #f4f4f4; }
         .lot-card { border: 1px solid #ccc; padding: 10px; margin-bottom: 10px; border-radius: 4px; }
         .correction-form { margin-top: 10px; padding: 10px; background: #f9f9f9; border: 1px solid #ddd; }
-        .error { color: red; }
     </style>
 </head>
 <body>
-    <h1>VanCan Admin - Lot Correction</h1>
-    <div id="lot-list">Loading lots...</div>
+    <h1>VanCan Admin - All Lots</h1>
+
+    <table id="lots-table">
+        <thead>
+            <tr><th>Lot ID</th><th>Canner</th><th>Driver</th><th>Status</th><th>Canner payout</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="lots-body">Loading lots...</tbody>
+    </table>
+
+    <p><a href="reassign.html">Reassign a lot</a> (manual reassign with reason + audit log)</p>
 
     <script>
-        // Simulation data
+        // Simulation data - payout numbers are PRECOMPUTED by split_payout (Rust).
+        // The UI never re-implements payout math.
         const mockLots = [
-            { id: "LOT-001", bag_count: 10, status: "collected", is_simulated: true },
-            { id: "LOT-002", bag_count: 5, status: "pending", is_simulated: true }
+            { id: "LOT-001", canner: "Canner 12", driver: "DRV-001", status: "PAYOUT_PAID", total_cents: 1000, canner_payout_cents: 690, bag_count: 10, is_simulated: true },
+            { id: "LOT-002", canner: "Canner 07", driver: "DRV-002", status: "PICKED_UP", total_cents: 480, canner_payout_cents: 331, bag_count: 5, is_simulated: true },
+            { id: "LOT-003", canner: "Canner 03", driver: "-", status: "LOT_POSTED", total_cents: 0, canner_payout_cents: 0, bag_count: 0, is_simulated: true }
         ];
 
+        function formatMoney(cents) {
+            return `$${(cents / 100).toFixed(2)}`;
+        }
+
         function renderLots() {
-            const container = document.getElementById('lot-list');
-            container.innerHTML = '';
+            const body = document.getElementById('lots-body');
+            body.innerHTML = '';
             mockLots.forEach(lot => {
-                const div = document.createElement('div');
-                div.className = 'lot-card';
-                div.innerHTML = `
-                    <strong>Lot ID: ${lot.id}</strong> | 
-                    Current Count: <span id="count-${lot.id}">${lot.bag_count}</span> bags | 
-                    Status: ${lot.status} (SIMULATED)
-                    <div class="correction-form">
-                        <label>Correct Count: </label>
-                        <input type="number" id="input-${lot.id}" placeholder="New count">
-                        <label> Reason: </label>
-                        <input type="text" id="reason-${lot.id}" placeholder="e.g. Miscount at depot">
-                        <button onclick="submitCorrection('${lot.id}')">Correct Count</button>
-                    </div>
-                    <div id="log-${lot.id}" style="font-size: 0.8em; color: #666; margin-top: 5px;"></div>
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${lot.id}</td>
+                    <td>${lot.canner}</td>
+                    <td>${lot.driver}</td>
+                    <td>${lot.status} (SIMULATED)</td>
+                    <td>canner payout ${formatMoney(lot.canner_payout_cents)}</td>
+                    <td><button onclick="showCorrection('${lot.id}')">Correct Count</button></td>
                 `;
-                container.appendChild(div);
+                body.appendChild(tr);
             });
         }
 
-        function submitCorrection(lotId) {
-            const oldVal = parseInt(document.getElementById(`count-${lotId}`).innerText);
-            const newVal = parseInt(document.getElementById(`input-${lotId}`).value);
-            const reason = document.getElementById(`reason-${lotId}`).value;
-            const logDiv = document.getElementById(`log-${lotId}`);
-
-            if (isNaN(newVal)) {
-                alert("Please enter a valid number");
-                return;
-            }
+        function showCorrection(lotId) {
+            const lot = mockLots.find(l => l.id === lotId);
+            const oldVal = lot.bag_count;
+            const newVal = prompt(`Correct Count for ${lotId} (current: ${oldVal} bags):`, oldVal);
+            if (newVal === null) return;
+            const reason = prompt("Reason (required for audit log):", "");
             if (!reason || reason.trim() === "") {
                 alert("Reason is required for audit log");
                 return;
             }
-
-            // SIMULATED action
             const timestamp = new Date().toISOString();
             const logEntry = `[SIMULATED] ${timestamp}: Updated ${lotId} from ${oldVal} to ${newVal}. Reason: ${reason}`;
-            
             console.log(logEntry);
-            logDiv.innerText = logEntry;
-            document.getElementById(`count-${lotId}`).innerText = newVal;
-            
-            // Clear inputs
-            document.getElementById(`input-${lotId}`).value = '';
-            document.getElementById(`reason-${lotId}`).value = '';
+            lot.bag_count = parseInt(newVal);
+            alert("SIMULATED: count corrected. Old: " + oldVal + ", new: " + newVal + ". Logged.");
+            renderLots();
         }
 
         renderLots();
