@@ -1,46 +1,48 @@
-use crate::dispatch::oracle_gates::{check_driver_availability, GateResult};
+pub mod state;
+pub mod oracle_gates;
 
-#[derive(Debug, Clone, Copy)]
-pub struct Location {
-    pub lat: f64,
-    pub lon: f64,
+use state::{LotState, DispatchState};
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DispatchEvent {
+    pub input_hash: u64,
+    pub output_hash: u64,
+    pub driver_id: u32,
+    pub lot_id: u32,
 }
 
-pub struct Driver {
-    pub id: u32,
-    pub location: Location,
-    pub is_active: bool,
-    pub has_capacity: bool,
+pub struct DispatchManager {
+    pub events: Vec<DispatchEvent>,
 }
 
-pub fn haversine_distance(p1: Location, p2: Location) -> f64 {
-    let r = 6371.0; // Earth radius in km
-    let d_lat = (p2.lat - p1.lat).to_radians();
-    let d_lon = (p2.lon - p1.lon).to_radians();
-    let a = (d_lat / 2.0).sin().powi(2) 
-        + p1.lat.to_radians().cos() * p2.lat.to_radians().cos() * (d_lon / 2.0).sin().powi(2);
-    let c = 2.0 * a.sqrt().atan2((1.0 - a).sqrt());
-    r * c
-}
-
-pub fn find_closest_available_driver(lot_location: Location, drivers: &[Driver]) -> Option<u32> {
-    let mut closest_id = None;
-    let mut min_dist = f64::MAX;
-
-    for driver in drivers {
-        // Deterministic gate check
-        match check_driver_availability(driver.is_active, driver.has_capacity) {
-            GateResult::Allow => {
-                let dist = haversine_distance(lot_location, driver.location);
-                if dist < min_dist {
-                    min_dist = dist;
-                    closest_id = Some(driver.id);
-                }
-            }
-            GateResult::Deny(_) => continue,
-        }
+impl DispatchManager {
+    pub fn new() -> Self {
+        Self { events: Vec::new() }
     }
-    closest_id
+
+    /// Simulates a dispatch decision and logs the hashes for audit.
+    /// In this simulation, hashes are simple XORs of the IDs for determinism.
+    pub fn dispatch_lot(&mut self, driver_id: u32, lot_id: u32, current_state: LotState) -> LotState {
+        let input_hash = (driver_id as u64) ^ (lot_id as u64) ^ (current_state as u64);
+        
+        // Deterministic decision: if lot_id is even, it's assigned
+        let next_state = if lot_id % 2 == 0 {
+            LotState::Assigned
+        } else {
+            LotState::Pending
+        };
+
+        let output_hash = (driver_id as u64) ^ (lot_id as u64) ^ (next_state as u64);
+
+        self.events.push(DispatchEvent {
+            input_hash,
+            output_hash,
+            driver_id,
+            lot_id,
+        });
+
+        next_state
+    }
 }
 
 #[cfg(test)]
@@ -48,27 +50,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_closest_driver_selection() {
-        let lot = Location { lat: 49.2827, lon: -123.1207 }; // Vancouver
-        let drivers = vec![
-            Driver { id: 1, location: Location { lat: 49.2830, lon: -123.1210 }, is_active: true, has_capacity: true }, // Close
-            Driver { id: 2, location: Location { lat: 49.2900, lon: -123.1300 }, is_active: true, has_capacity: true }, // Farther
-            Driver { id: 3, location: Location { lat: 49.2828, lon: -123.1208 }, is_active: false, has_capacity: true }, // Closer but inactive
-        ];
+    fn test_dispatch_logging() {
+        let mut manager = DispatchManager::new();
+        let driver_id = 101;
+        let lot_id = 202; // Even, should be Assigned
+        let state = LotState::Pending;
 
-        let result = find_closest_available_driver(lot, &drivers);
-        assert_eq!(result, Some(1));
-    }
-
-    #[test]
-    fn test_no_available_drivers() {
-        let lot = Location { lat: 49.2827, lon: -123.1207 };
-        let drivers = vec![
-            Driver { id: 1, location: Location { lat: 49.2830, lon: -123.1210 }, is_active: false, has_capacity: true },
-            Driver { id: 2, location: Location { lat: 49.2900, lon: -123.1300 }, is_active: true, has_capacity: false },
-        ];
-
-        let result = find_closest_available_driver(lot, &drivers);
-        assert_eq!(result, None);
+        let result = manager.dispatch_lot(driver_id, lot_id, state);
+        
+        assert_eq!(result, LotState::Assigned);
+        assert_eq!(manager.events.len(), 1);
+        
+        let event = &manager.events[0];
+        assert_eq!(event.driver_id, 101);
+        assert_eq!(event.lot_id, 202);
+        
+        // Verify deterministic hash calculation
+        let expected_input = (101 as u64) ^ (202 as u64) ^ (LotState::Pending as u64);
+        let expected_output = (101 as u64) ^ (202 as u64) ^ (LotState::Assigned as u64);
+        assert_eq!(event.input_hash, expected_input);
+        assert_eq!(event.output_hash, expected_output);
     }
 }

@@ -1,13 +1,13 @@
-// Placeholder for state machine as required by layout map
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[repr(u64)]
 pub enum LotState {
-    Pending,
-    Assigned,
-    PickedUp,
-    Delivered,
+    Pending = 0,
+    Assigned = 1,
+    PickedUp = 2,
+    Delivered = 3,
 }
 
 pub struct DispatchState {
     pub lot_id: u32,
-    pub current_state: LotState,
-    pub assigned_driver_id: Option<u32>,
+    pub state: LotState,
 }
