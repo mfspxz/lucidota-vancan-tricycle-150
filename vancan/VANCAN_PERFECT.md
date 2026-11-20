@@ -3,6 +3,8 @@
 ## Core Mission
 VanCan is a simulation-only system for the collection of empties.
 
+**NOTE: NO LIVE PICKUP TESTING TODAY. All dogfood today = simulation / tabletop.**
+
 ## Business Rules
 - **Scope**: Empties only.
 - **Payout Split**:
