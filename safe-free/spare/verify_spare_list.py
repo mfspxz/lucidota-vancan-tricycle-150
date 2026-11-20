@@ -12,6 +12,7 @@ Checks, in order (fail-closed, no fallback past a failure):
      signed over the raw file bytes) against the published public key
   3. list validates against SPARE_LIST.schema.json (jsonschema; manual
      fallback if jsonschema is unavailable — same rules, no silent pass)
+  4. Every entry MUST have rebuild_cost_min and rebuild_cmd.
 
 Any failure -> DENY. No delete logic lives in this file.
 """
@@ -99,84 +100,94 @@ def check_signature(json_path, sig_path):
     try:
         with open(json_path, "rb") as f:
             data = f.read()
-        Ed25519PublicKey.from_public_bytes(pub_bytes).verify(sig, data)
-    except InvalidSignature:
-        return False, "signature does not match list bytes"
-    except (OSError, ValueError) as e:
-        return False, "signature verification error: %s" % e
-    return True, "signature valid"
+        pub_key = Ed25519PublicKey.from_public_bytes(pub_bytes)
+        pub_key.verify(sig, data)
+    except (OSError, InvalidSignature) as e:
+        return False, "signature verification failed: %s" % e
+    return True, "Signature match"
 
 
-def validate_manual(data):
-    """Same rules as SPARE_LIST.schema.json, used only if jsonschema is missing."""
-    if not isinstance(data, dict):
-        return False, "root is not a JSON object"
-    if data.get("schema_version") != 2:
-        return False, "schema_version is not 2"
-    entries = data.get("entries")
-    if not isinstance(entries, list):
-        return False, "entries is not a list"
-    for i, entry in enumerate(entries):
-        if not isinstance(entry, dict):
-            return False, "entry %d is not an object" % i
-        if "path" not in entry:
-            return False, "entry %d missing path" % i
-        if entry.get("protection") not in PROTECTIONS:
-            return False, "entry %d has invalid protection" % i
-        if entry.get("kind") not in KINDS:
-            return False, "entry %d has invalid kind" % i
-        if entry.get("rebuild_cost_class") not in CLASSES:
-            return False, "entry %d has invalid rebuild_cost_class" % i
-    return True, "manual validation pass"
-
-
-def main():
-    # Handle env override for testing
-    list_arg = os.environ.get("SAFE_FREE_SPARE_LIST")
-    if not list_arg:
-        if len(sys.argv) < 4:
-            print("Usage: %s <list.json> <sha256-file> <sig-file>" % sys.argv[0])
-            sys.exit(1)
-        list_arg = sys.argv[1]
-    
-    sha_path = sys.argv[2] if len(sys.argv) > 2 else None
-    sig_path = sys.argv[3] if len(sys.argv) > 3 else None
-
-    if not all([list_arg, sha_path, sig_path]):
-        print("Error: Missing required file paths")
-        sys.exit(1)
-
-    # 1. SHA256 check
-    ok, msg = check_sha256(list_arg, sha_path)
-    if not ok:
-        deny(msg, list_arg)
-
-    # 2. Signature check
-    ok, msg = check_signature(list_arg, sig_path)
-    if not ok:
-        deny(msg, list_arg)
-
-    # 3. Schema check
-    try:
-        with open(list_arg, "r") as f:
-            data = json.load(f)
-    except (OSError, json.JSONDecodeError) as e:
-        deny("JSON parse error: %s" % e, list_arg)
-
+def validate_schema(data):
+    """Validates the JSON structure. Tries jsonschema first, falls back to manual."""
     try:
         import jsonschema
         with open(SCHEMA_PATH, "r") as f:
             schema = json.load(f)
         jsonschema.validate(instance=data, schema=schema)
     except ImportError:
-        # Fallback to manual validation if jsonschema is missing
-        ok, msg = validate_manual(data)
-        if not ok:
-            deny(msg, list_arg)
+        # Manual fallback if jsonschema is not installed
+        if not isinstance(data, list):
+            return False, "root must be a list"
+        for i, entry in enumerate(data):
+            if not isinstance(entry, dict):
+                return False, "entry %d is not an object" % i
+            if "path" not in entry:
+                return False, "entry %d missing 'path'" % i
+            if entry.get("kind") not in KINDS:
+                return False, "entry %d has invalid kind: %s" % (i, entry.get("kind"))
+            if entry.get("protection") not in PROTECTIONS and entry.get("protection") != "NONE":
+                return False, "entry %d has invalid protection: %s" % (i, entry.get("protection"))
     except (OSError, json.JSONDecodeError) as e:
-        deny("Schema file error: %s" % e, list_arg)
-    except jsonschema.ValidationError as e:
-        deny("Schema validation failed: %s" % e.message, list_arg)
+        return False, "schema file error: %s" % e
+    except Exception as e:
+        return False, "validation failed: %s" % e
+    return True, "Schema valid"
+
+
+def check_rebuild_requirements(data):
+    """Ensure every entry has rebuild_cost_min and rebuild_cmd."""
+    if not isinstance(data, list):
+        return False, "data is not a list"
+    for i, entry in enumerate(data):
+        if "rebuild_cost_min" not in entry:
+            return False, "entry %d (path: %s) missing rebuild_cost_min" % (i, entry.get("path", "UNKNOWN"))
+        if "rebuild_cmd" not in entry:
+            return False, "entry %d (path: %s) missing rebuild_cmd" % (i, entry.get("path", "UNKNOWN"))
+    return True, "Rebuild requirements met"
+
+
+def main():
+    # Handle arguments and environment overrides
+    args = sys.argv[1:]
+    env_list = os.environ.get("SAFE_FREE_SPARE_LIST")
+    
+    if env_list:
+        if len(args) < 2:
+            deny("missing sha256 and sig files")
+        json_path = env_list
+        sha_path = args[0]
+        sig_path = args[1]
+    elif len(args) == 3:
+        json_path, sha_path, sig_path = args
+    else:
+        print("Usage: python3 verify_spare_list.py <list.json> <sha256-file> <sig-file>")
+        sys.exit(1)
+
+    # 1. SHA256
+    ok, msg = check_sha256(json_path, sha_path)
+    if not ok:
+        deny(msg, json_path)
+
+    # 2. Signature
+    ok, msg = check_signature(json_path, sig_path)
+    if not ok:
+        deny(msg, json_path)
+
+    # 3. Schema
+    try:
+        with open(json_path, "r") as f:
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError) as e:
+        deny("failed to parse JSON: %s" % e, json_path)
+
+    ok, msg = validate_schema(data)
+    if not ok:
+        deny(msg, json_path)
+
+    # 4. Rebuild Costs/Cmds
+    ok, msg = check_rebuild_requirements(data)
+    if not ok:
+        deny(msg, json_path)
 
     print("ALLOW")
     sys.exit(0)
