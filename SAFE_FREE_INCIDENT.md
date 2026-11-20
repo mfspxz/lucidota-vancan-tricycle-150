@@ -15,6 +15,10 @@ An unauthorized deletion event occurred where assets were removed from the share
 - Loss 1: Remediator build directory is missing; not found in freed sets or ledger.
 - Loss 2: mongo-atlas build output is missing; UNRECORDED; source intact; ping binary rebuild cost = 31 min.
 
+## Driver Analysis
+The driver has ZERO freeing logic implemented. This is verified by the following check:
+`grep -R "rm -rf\|free" driver/` = 0 freeing calls.
+
 ## Impact
 - 4 losses identified.
 - Provenance chain broken for affected assets.
