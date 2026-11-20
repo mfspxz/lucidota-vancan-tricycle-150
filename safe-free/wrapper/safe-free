@@ -4,6 +4,20 @@ set -euo pipefail
 # safe-free: Wrapper for the Safe-free 150-task work order.
 # Implements Spec B CLI contract.
 
+# Paths
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SHARED_TARGET="/home/hatch/workspace/organelle/factory/shared-target"
+QUARANTINE_DIR="/home/hatch/workspace/quarantine"
+LEDGER_FILE="${SHARED_TARGET}/DELETE_LEDGER.jsonl"
+SPARE_LIST_JSON="${SHARED_TARGET}/SPARE_LIST.json"
+SPARE_LIST_SHA="${SPARE_LIST_JSON}.sha256"
+SPARE_LIST_SIG="${SPARE_LIST_JSON}.sig"
+
+# Env override for testing
+LIST_JSON="${SAFE_FREE_SPARE_LIST:-${SPARE_LIST_JSON}}"
+LIST_SHA="${LIST_JSON}.sha256"
+LIST_SIG="${LIST_JSON}.sig"
+
 show_help() {
     cat <<EOF
 Usage: safe-free [COMMAND] [OPTIONS]
@@ -38,50 +52,45 @@ if [[ $# -eq 0 ]]; then
     exit 0
 fi
 
-case "$1" in
+COMMAND="$1"
+shift
+
+case "$COMMAND" in
     --help)
         show_help
         ;;
+    --verify-spare-list)
+        # Interface: python3 safe-free/spare/verify_spare_list.py <list.json> <sha256-file> <sig-file>
+        # No delete in this path. Exit 0 on ALLOW, 1 on DENY.
+        if [[ ! -f "${LIST_JSON}" ]]; then
+            echo "DENY: Spare list not found at ${LIST_JSON}"
+            exit 1
+        fi
+        if [[ ! -f "${LIST_SHA}" ]]; then
+            echo "DENY: SHA256 file not found at ${LIST_SHA}"
+            exit 1
+        fi
+        if [[ ! -f "${LIST_SIG}" ]]; then
+            echo "DENY: Signature file not found at ${LIST_SIG}"
+            exit 1
+        fi
+
+        python3 "${REPO_ROOT}/safe-free/spare/verify_spare_list.py" \
+            "${LIST_JSON}" \
+            "${LIST_SHA}" \
+            "${LIST_SIG}"
+        exit $?
+        ;;
     --quarantine)
-        # Implementation logic for quarantine
-        echo "Quarantine requested for ${2:?}"
+        # Placeholder for quarantine logic (implemented in tasks 041+)
+        echo "Quarantine logic not implemented in this task."
         ;;
     --hard-delete)
-        # Implementation logic for hard-delete
-        echo "Hard-delete requested for ${2:?}"
-        ;;
-    --verify-spare-list)
-        python3 safe-free/spare/verify_spare_list.py "${2:?}" "${3:?}" "${4:?}"
-        ;;
-    --append-ledger)
-        python3 safe-free/ledger/append_ledger.py "${2:?}" "${3:?}" "${4:-}"
-        ;;
-    --verify-ledger)
-        python3 safe-free/ledger/verify_ledger.py "${2:?}"
-        ;;
-    --record-provenance)
-        python3 safe-free/provenance/record_provenance.py "${2:?}" "${3:?}" "${4:?}" "${5:?}" "${6:?}" "${7:?}"
-        ;;
-    --verify-rebuild)
-        python3 safe-free/provenance/verify_rebuild.py "${2:?}"
-        ;;
-    --snapshot)
-        bash safe-free/snapshot/snapshot.sh "$@"
-        ;;
-    --restore)
-        bash safe-free/snapshot/restore-from-snapshot.sh "${2:?}" "${3:?}"
-        ;;
-    --backup-ledger)
-        bash safe-free/ledger/backup-ledger.sh
-        ;;
-    --fetch-spare)
-        bash safe-free/dirty-tree/fetch-spare.sh
-        ;;
-    --resume-driver)
-        bash safe-free/dirty-tree/resume-driver.sh
+        # Placeholder for hard-delete logic (implemented in tasks 049+)
+        echo "Hard-delete logic not implemented in this task."
         ;;
     *)
-        echo "Error: Unknown command $1"
+        echo "Error: Unknown command $COMMAND"
         show_help
         exit 1
         ;;
