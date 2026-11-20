@@ -468,3 +468,10 @@ exit=1
 ```
 RESULT: DENY
 
+## Task 062 — verify tampered list denied
+```text
+DENY: SHA256 file not found at /home/hatch/workspace/vancan-tricycle-150/driver/logs/test-tmp/tampered-list.json.sha256
+exit=1
+```
+RESULT: DENY
+
