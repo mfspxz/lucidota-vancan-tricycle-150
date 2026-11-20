@@ -26,3 +26,7 @@ VanCan is a simulation-only system for the collection of empties.
 - **UI**: Static HTML + vanilla JS. No frameworks.
 - **Money Logic**: Centralized in Rust `split_payout`. UI displays precomputed numbers.
 - **Deterministic**: No LLM-based routing or money decisions. Pure functions and deterministic gates only.
+
+## Operational Targets
+- **No lost lots**: 0
+- **No double-assignments**: 0
