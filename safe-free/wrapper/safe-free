@@ -393,6 +393,30 @@ do_quarantine() {
     echo "SUCCESS: $src moved to $q_dir (quarantine_id: ${timestamp}_${name}_${short_sha})"
 }
 
+# ledger_original_path: print the original path for a quarantine id
+# from the ledger's QUARANTINE entry. Exit 1 + no output if the
+# ledger file is missing or has no entry for the id.
+ledger_original_path() {
+    local q_id="${1:?quarantine id required}"
+    python3 - "$LEDGER_FILE" "$q_id" <<'PYEOF'
+import json, sys
+ledger, qid = sys.argv[1], sys.argv[2]
+try:
+    with open(ledger) as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            e = json.loads(line)
+            if e.get("action") == "QUARANTINE" and e.get("quarantine_id") == qid:
+                print(e.get("path", ""))
+                sys.exit(0)
+except FileNotFoundError:
+    pass
+sys.exit(1)
+PYEOF
+}
+
 # check_ttl: TTL gate for --hard-delete --from-quarantine <id>.
 # TTL is measured from the quarantine timestamp embedded in the id
 # (<YYYYMMDD_HHMMSS>_<name>_<short-sha>, local time). The cost class
@@ -415,24 +439,7 @@ check_ttl() {
         return 1
     fi
     local orig_path
-    orig_path=$(python3 - "$LEDGER_FILE" "$q_id" <<'PYEOF'
-import json, sys
-ledger, qid = sys.argv[1], sys.argv[2]
-try:
-    with open(ledger) as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            e = json.loads(line)
-            if e.get("action") == "QUARANTINE" and e.get("quarantine_id") == qid:
-                print(e.get("path", ""))
-                sys.exit(0)
-except FileNotFoundError:
-    pass
-sys.exit(1)
-PYEOF
-) || { echo "DENY: No ledger entry for quarantine id $q_id" >&2; return 1; }
+    orig_path="$(ledger_original_path "$q_id")" || { echo "DENY: No ledger entry for quarantine id $q_id" >&2; return 1; }
     if [[ -z "$orig_path" ]]; then
         echo "DENY: No ledger entry for quarantine id $q_id" >&2
         return 1
@@ -470,6 +477,56 @@ PYEOF
         return 1
     fi
     echo "TTL met for $q_id (class $cls, age ${age_days}d, required ${ttl_days}d)"
+    return 0
+}
+
+# recheck_spare: phase-2 spare re-check. The quarantine item's
+# original path must not overlap any spare entry NOW — it may have
+# been spare-listed after quarantine. Any overlap DENYs, including
+# QUARANTINE_ONLY entries: a listed path is protected until it is
+# removed from the list via the SPARE_LIST_REMOVE procedure. Prints
+# the verdict (the re-check log); return 0 = clear, 1 = DENY.
+recheck_spare() {
+    local orig_path="${1:?path required}"
+    local matched
+    matched="$(spare_check "$orig_path" 2>/dev/null)" || true
+    if [[ -n "$matched" ]]; then
+        echo "DENY: Re-check failed — original path $orig_path now overlaps spare entry ${matched#*|}" >&2
+        return 1
+    fi
+    echo "Re-check: spare list OK (no overlap for $orig_path)"
+    return 0
+}
+
+# recheck_no_bench_refs: phase-2 bench-job re-check. No running
+# process may reference the quarantine dir: cwd inside it, cmdline
+# mentioning it, or an open file descriptor under it. /proc scan, no
+# external tools (lsof/fuser are not relied on). The wrapper's own
+# cmdline carries only the bare id, never the full path, so it cannot
+# self-match. Prints the verdict; return 0 = clear, 1 = DENY.
+recheck_no_bench_refs() {
+    local q_dir="${1:?quarantine dir required}"
+    local p pid cwd target fd
+    for p in /proc/[0-9]*; do
+        pid="${p#/proc/}"
+        cwd=$(readlink "$p/cwd" 2>/dev/null) || continue
+        if [[ "$cwd" == "$q_dir" || "$cwd" == "$q_dir/"* ]]; then
+            echo "DENY: Re-check failed — process $pid has cwd inside $q_dir" >&2
+            return 1
+        fi
+        if tr '\0' ' ' < "$p/cmdline" 2>/dev/null | grep -qF -- "$q_dir"; then
+            echo "DENY: Re-check failed — process $pid cmdline references $q_dir" >&2
+            return 1
+        fi
+        for fd in "$p"/fd/*; do
+            target=$(readlink "$fd" 2>/dev/null) || continue
+            if [[ "$target" == "$q_dir" || "$target" == "$q_dir/"* ]]; then
+                echo "DENY: Re-check failed — process $pid has open file under $q_dir ($target)" >&2
+                return 1
+            fi
+        done
+    done
+    echo "Re-check: no bench job references $q_dir"
     return 0
 }
 
@@ -574,9 +631,9 @@ case "$COMMAND" in
         ;;
     --hard-delete)
         # Task 047: --hard-delete --from-quarantine <id>, phase 2 only.
-        # The TTL gate is live now; the spare re-check + bench check
-        # (048), the guarded rm (049) and the HARD_DELETE ledger entry
-        # (050) come next. Until then, a TTL-met id stops at the
+        # TTL gate (047) + spare re-check and bench re-check (048) are
+        # live; the guarded rm (049) and the HARD_DELETE ledger entry
+        # (050) come next. Until then, a fully-checked id stops at the
         # placeholder — no delete is performed by this task.
         if [[ "${1:-}" != "--from-quarantine" ]]; then
             echo "Error: --hard-delete requires --from-quarantine <id>" >&2
@@ -590,7 +647,14 @@ case "$COMMAND" in
         if ! check_ttl "$HD_ID"; then
             exit 1
         fi
-        echo "TTL met for $HD_ID — hard-delete logic comes in tasks 048-050 (no delete performed)."
+        HD_ORIG="$(ledger_original_path "$HD_ID")" || { echo "DENY: No ledger entry for quarantine id $HD_ID" >&2; exit 1; }
+        if ! recheck_spare "$HD_ORIG"; then
+            exit 1
+        fi
+        if ! recheck_no_bench_refs "${QUARANTINE_DIR}/${HD_ID}"; then
+            exit 1
+        fi
+        echo "All checks passed for $HD_ID — hard-delete logic comes in tasks 049-050 (no delete performed)."
         ;;
     *)
         echo "Error: Unknown command $COMMAND"
