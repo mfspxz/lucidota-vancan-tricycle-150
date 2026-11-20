@@ -15,6 +15,7 @@ VanCan is a simulation-only system for the collection of empties.
     - Every payout must sum exactly to the total redeemed deposit.
 - **Payout Performance**:
     - Canner payout = 69% on 100% of payouts, 0 errors.
+    - Total redeemed sum = 100% of payouts, 0 errors.
 - **Simulation Mode**:
     - `is_simulated=true`
     - All actions labeled SIMULATED.
