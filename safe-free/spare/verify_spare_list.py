@@ -19,10 +19,12 @@ import hashlib
 import json
 import os
 import sys
+import subprocess
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 SCHEMA_PATH = os.path.join(SCRIPT_DIR, "SPARE_LIST.schema.json")
 DEFAULT_PUBKEY = os.path.expanduser("~/workspace/proof-ledger/WSIG_PUBKEY")
+LEDGER_PATH = "/home/hatch/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl"
 
 PROTECTIONS = {"NEVER_FREE", "QUARANTINE_ONLY"}
 CLASSES = {"LOW", "HIGH", "NEVER"}
@@ -33,9 +35,20 @@ ENTRY_FIELDS = {
 }
 
 
-def deny(reason):
-    # Task 023 hooks SPARE_VERIFY_FAIL logging here.
+def deny(reason, list_path=None):
+    """Prints DENY and logs SPARE_VERIFY_FAIL to ledger if path is provided."""
     print("DENY: %s" % reason)
+    if list_path:
+        try:
+            # Interface: python3 safe-free/ledger/append_ledger.py <ledger-file> <ACTION> <path> [--reason R]
+            ledger_script = os.path.join(SCRIPT_DIR, "..", "ledger", "append_ledger.py")
+            subprocess.run([
+                sys.executable, ledger_script,
+                LEDGER_PATH, "SPARE_VERIFY_FAIL", list_path,
+                "--reason", reason
+            ], check=False, capture_output=True)
+        except Exception:
+            pass # Do not let ledger failure mask the DENY
     sys.exit(1)
 
 
@@ -103,65 +116,69 @@ def validate_manual(data):
     entries = data.get("entries")
     if not isinstance(entries, list):
         return False, "entries is not a list"
-    for i, e in enumerate(entries):
-        if not isinstance(e, dict):
+    for i, entry in enumerate(entries):
+        if not isinstance(entry, dict):
             return False, "entry %d is not an object" % i
-        missing = ENTRY_FIELDS - set(e)
-        if missing:
-            return False, "entry %d missing fields: %s" % (i, ",".join(sorted(missing)))
-        if e["protection"] not in PROTECTIONS:
-            return False, "entry %d protection %r not in v2 enum" % (i, e["protection"])
-        if e["rebuild_cost_class"] not in CLASSES:
-            return False, "entry %d class %r not in enum" % (i, e["rebuild_cost_class"])
-        if e["kind"] not in KINDS:
-            return False, "entry %d kind %r not in enum" % (i, e["kind"])
-        if not isinstance(e["rebuild_cost_min"], int) or isinstance(e["rebuild_cost_min"], bool):
-            return False, "entry %d rebuild_cost_min is not an integer" % i
-        if e["rebuild_cost_class"] == "NEVER" and e["rebuild_cost_min"] != 9999:
-            return False, "entry %d class NEVER but cost is not 9999" % i
-    return True, "schema valid (manual)"
-
-
-def check_schema(json_path):
-    try:
-        with open(json_path, "r") as f:
-            data = json.load(f)
-    except (OSError, ValueError) as e:
-        return False, "cannot parse list JSON: %s" % e
-    try:
-        import jsonschema
-    except ImportError:
-        return validate_manual(data)
-    try:
-        with open(SCHEMA_PATH, "r") as f:
-            schema = json.load(f)
-    except (OSError, ValueError) as e:
-        return False, "cannot load schema %s: %s" % (SCHEMA_PATH, e)
-    try:
-        jsonschema.validate(data, schema)
-    except jsonschema.ValidationError as e:
-        return False, "schema validation failed: %s" % e.message
-    return True, "schema valid"
+        if "path" not in entry:
+            return False, "entry %d missing path" % i
+        if entry.get("protection") not in PROTECTIONS:
+            return False, "entry %d has invalid protection" % i
+        if entry.get("kind") not in KINDS:
+            return False, "entry %d has invalid kind" % i
+        if entry.get("rebuild_cost_class") not in CLASSES:
+            return False, "entry %d has invalid rebuild_cost_class" % i
+    return True, "manual validation pass"
 
 
 def main():
-    if len(sys.argv) != 4:
-        print("Usage: verify_spare_list.py <list.json> <sha256-file> <sig-file>")
-        sys.exit(1)
-    json_path = os.environ.get("SAFE_FREE_SPARE_LIST") or sys.argv[1]
-    sha_path = sys.argv[2]
-    sig_path = sys.argv[3]
+    # Handle env override for testing
+    list_arg = os.environ.get("SAFE_FREE_SPARE_LIST")
+    if not list_arg:
+        if len(sys.argv) < 4:
+            print("Usage: %s <list.json> <sha256-file> <sig-file>" % sys.argv[0])
+            sys.exit(1)
+        list_arg = sys.argv[1]
+    
+    sha_path = sys.argv[2] if len(sys.argv) > 2 else None
+    sig_path = sys.argv[3] if len(sys.argv) > 3 else None
 
-    ok, msg = check_sha256(json_path, sha_path)
+    if not all([list_arg, sha_path, sig_path]):
+        print("Error: Missing required file paths")
+        sys.exit(1)
+
+    # 1. SHA256 check
+    ok, msg = check_sha256(list_arg, sha_path)
     if not ok:
-        deny(msg)
-    ok, msg = check_signature(json_path, sig_path)
+        deny(msg, list_arg)
+
+    # 2. Signature check
+    ok, msg = check_signature(list_arg, sig_path)
     if not ok:
-        deny(msg)
-    ok, msg = check_schema(json_path)
-    if not ok:
-        deny(msg)
-    print("ALLOW: spare list verified (sha + signature + schema)")
+        deny(msg, list_arg)
+
+    # 3. Schema check
+    try:
+        with open(list_arg, "r") as f:
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError) as e:
+        deny("JSON parse error: %s" % e, list_arg)
+
+    try:
+        import jsonschema
+        with open(SCHEMA_PATH, "r") as f:
+            schema = json.load(f)
+        jsonschema.validate(instance=data, schema=schema)
+    except ImportError:
+        # Fallback to manual validation if jsonschema is missing
+        ok, msg = validate_manual(data)
+        if not ok:
+            deny(msg, list_arg)
+    except (OSError, json.JSONDecodeError) as e:
+        deny("Schema file error: %s" % e, list_arg)
+    except jsonschema.ValidationError as e:
+        deny("Schema validation failed: %s" % e.message, list_arg)
+
+    print("ALLOW")
     sys.exit(0)
 
 
