@@ -184,3 +184,24 @@ exit=1
 ```
 RESULT: DENY
 
+## Task 052 — empty var denied
+```text
+safe-free/wrapper/safe-free: line 727: Q_PATH: path required
+exit=1
+```
+RESULT: FAIL
+
+## Task 052 (retry) — empty var denied
+```text
+safe-free/wrapper/safe-free: line 727: Q_PATH: path required
+exit=1
+```
+RESULT: FAIL
+
+## Task 052 (retry) — empty var denied
+```text
+DENY: Empty path — refusing to quarantine (unset/empty var)
+exit=1
+```
+RESULT: DENY
+

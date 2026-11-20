@@ -720,6 +720,15 @@ case "$COMMAND" in
                     ;;
             esac
         done
+        # Task 052: the HN empty-var bug. An unset/empty path var must
+        # DENY explicitly — never expand to `/` or `/*`, never proceed.
+        # (Before this fix the `${Q_PATH:?}` below aborted with the
+        # cryptic bash error "Q_PATH: path required" — safe, but not a
+        # DENY verdict. The wrapper must SAY deny.)
+        if [[ -z "${Q_PATH:-}" ]]; then
+            echo "DENY: Empty path — refusing to quarantine (unset/empty var)" >&2
+            exit 1
+        fi
         if ! verify_spare > /dev/null 2>&1; then
             echo "DENY: Spare list verification failed."
             exit 1
