@@ -88,8 +88,9 @@ hy4_run() {
 }
 
 nim_run() {
-  # $1 = N padded, $2 = n int, $3 = task text, $4 = retry note (may be empty), $5 = tri dir (may be empty)
-  local N="$1" n="$2" TEXT="$3" RETRY="$4" TRI="$5"
+  # $1 = N padded, $2 = n int, $3 = task text, $4 = retry note (may be empty),
+  # $5 = tri dir (may be empty), $6 = attempt number
+  local N="$1" n="$2" TEXT="$3" RETRY="$4" TRI="$5" A="$6"
   local CTX="" f resolved
   # Target files named in the task text + per-task context files.
   local NAMES
@@ -109,9 +110,9 @@ $RETRY
 $CTX"
   "$NIM" chat --model google/gemma-4-31b-it --max-tokens 4000 --timeout 300 \
     --purpose "vancan-tricycle-150 task $N" --task-class CODEGEN --estimated-value 0.8 \
-    --artifact "$ROOT/driver/logs/nim-$N.txt" \
-    "$PROMPT" > "$ROOT/driver/logs/nim-$N.txt" 2> "$ROOT/driver/logs/nim-$N.err" || return 1
-  python3 driver/nim-apply.py "driver/logs/nim-$N.txt" "$ROOT" "$TRI" >> "driver/logs/nim-$N.err" 2>&1 || return 1
+    --artifact "$ROOT/driver/logs/nim-$N-a$A.txt" \
+    "$PROMPT" > "$ROOT/driver/logs/nim-$N-a$A.txt" 2> "$ROOT/driver/logs/nim-$N-a$A.err" || return 1
+  python3 driver/nim-apply.py "driver/logs/nim-$N-a$A.txt" "$ROOT" "$TRI" >> "driver/logs/nim-$N-a$A.err" 2>&1 || return 1
   return 0
 }
 
@@ -159,16 +160,24 @@ $(task_note "$n")"
       fi
       grep -q "ACCEPT: PASS" "driver/logs/task-$N.log" || { say "HALT: task $N executor did not report ACCEPT: PASS"; exit 1; }
     else
-      if ! nim_run "$N" "$n" "$TEXT" "$RETRY" "$TRI"; then
+      if ! nim_run "$N" "$n" "$TEXT" "$RETRY" "$TRI" "$attempt"; then
         if [ "$attempt" -lt "$ATTEMPTS" ]; then
-          say "NIM call/apply failed task $N (attempt $attempt) — one retry with format reminder"
+          # Transient write failures (overlay upper full) kill the CLI's
+          # output even when the API call succeeded: back off, probe
+          # writability, and only then spend another NIM call.
+          say "NIM call/apply failed task $N (attempt $attempt) — backing off 60s, probing writability"
+          sleep 60
+          if ! (echo test > driver/logs/.writetest 2>/dev/null && rm -f driver/logs/.writetest); then
+            say "HALT: writes to driver/logs failing (overlay upper full?) — free space, then re-run to resume"
+            exit 1
+          fi
           RETRY="PREVIOUS ATTEMPT FAILED: your output had no parsable file block. Emit one fenced block per file in EXACTLY this form: \`\`\`<lang> filename=<path> then complete file contents, then \`\`\`. Do not use \`\`\`<lang>=<path>."
           continue
         fi
-        say "HALT: NIM call/apply failed on task $N (see driver/logs/nim-$N.err)"
+        say "HALT: NIM call/apply failed on task $N (see driver/logs/nim-$N-a$attempt.err)"
         exit 1
       fi
-      if ! grep -q "ACCEPT: PASS" "driver/logs/nim-$N.txt"; then
+      if ! grep -q "ACCEPT: PASS" "driver/logs/nim-$N-a$attempt.txt"; then
         if [ "$attempt" -lt "$ATTEMPTS" ]; then
           say "NIM output lacks ACCEPT: PASS task $N (attempt $attempt) — one retry"
           RETRY="PREVIOUS ATTEMPT FAILED: you did not end with exactly ACCEPT: PASS. Do the task and end your output with exactly ACCEPT: PASS on its own line."
@@ -178,7 +187,7 @@ $(task_note "$n")"
         exit 1
       fi
     fi
-    if bash driver/checks.sh "$N" > "driver/logs/check-$N.log" 2>&1; then
+    if bash driver/checks.sh "$N" > "driver/logs/check-$N-a$attempt.log" 2>&1; then
       say "checks PASS task $N (mode=$MODE attempt=$attempt)"
       PASSED=1
       break
@@ -186,12 +195,12 @@ $(task_note "$n")"
     if [ "$attempt" -lt "$ATTEMPTS" ]; then
       say "checks failed task $N (attempt $attempt) — one NIM retry with failure note"
       RETRY="PREVIOUS ATTEMPT FAILED. The deterministic checker said:
-$(cat "driver/logs/check-$N.log")
+$(cat "driver/logs/check-$N-a$attempt.log")
 Fix ONLY the failure. Output complete file contents again."
       continue
     fi
     say "HALT: checks failed on task $N:"
-    cat "driver/logs/check-$N.log" | tee -a "$LOG"
+    cat "driver/logs/check-$N-a$attempt.log" | tee -a "$LOG"
     say "working tree left dirty for inspection; fix and re-run to resume."
     exit 1
   done

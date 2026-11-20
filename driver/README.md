@@ -26,6 +26,15 @@ bash driver/run-tasks.sh 36 55      # one phase
 - Programme repo dirty at start, or tricycle app repo dirty before a
   tricycle task → exit 2 (never sweep someone else's uncommitted work into a
   task commit).
+- NIM call/apply failure → 60s backoff + writability probe before the one
+  retry; if writes are failing (overlay upper full), halt with that
+  diagnosis instead of burning another NIM call.
+
+## Logs
+
+- Per-attempt files: `driver/logs/nim-NNN-a<attempt>.txt/.err`,
+  `driver/logs/check-NNN-a<attempt>.log` (attempt 1 forensics survive a
+  retry). Hy4: `driver/logs/task-NNN.log`. Driver: `driver/logs/driver.log`.
 
 ## State
 
