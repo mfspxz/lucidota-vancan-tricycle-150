@@ -487,3 +487,27 @@ dry-run outputs identical
 ```
 RESULT: PASS
 
+## Task 070 — restore from quarantine
+```text
+quarantine dir: /home/hatch/workspace/quarantine/20261120_161418_safe-free-test-001_2457fd46
+hash in quarantine: 93d894c015725dfb02f6171724d71913dadbf75f9baf82f0adb6f4928d7e8b0a
+restored to /tmp/safe-free-test-001-restored
+hash after restore: 93d894c015725dfb02f6171724d71913dadbf75f9baf82f0adb6f4928d7e8b0a
+python3: can't open file '/home/hatch/workspace/vancan-tricycle-150/safe-free/ledger/append_ledger.py': [Errno 2] No such file or directory
+ledger append exit=2
+ledger RESTORE entry: no
+```
+RESULT: FAIL
+
+## Task 070 (retry) — restore from quarantine
+```text
+quarantine dir: /home/hatch/workspace/quarantine/20261120_165646_safe-free-test-001_2457fd46
+hash in quarantine: 93d894c015725dfb02f6171724d71913dadbf75f9baf82f0adb6f4928d7e8b0a
+restored to /tmp/safe-free-test-001-restored
+hash after restore: 93d894c015725dfb02f6171724d71913dadbf75f9baf82f0adb6f4928d7e8b0a
+ledger seq 3
+ledger append exit=0
+ledger RESTORE entry: yes
+```
+RESULT: PASS
+

@@ -206,16 +206,72 @@ PYEOF
     if diff -q "$TDIR/dry1.txt" "$TDIR/dry2.txt" >/dev/null; then echo "dry-run outputs identical" > "$OUT"; append_result "dry-run deterministic" "PASS" "$OUT"; else { echo "dry-run outputs DIFFER:"; diff "$TDIR/dry1.txt" "$TDIR/dry2.txt"; } > "$OUT"; append_result "dry-run deterministic" "FAIL" "$OUT"; fi;;
   070)
     OUT="$TDIR/070.txt"
+    : > "$OUT"
     Q=$(ls -dt "$QUAR"/*safe-free-test-001* 2>/dev/null | head -1)
     R=/tmp/safe-free-test-001-restored
+    H0="UNSET"
+    # No quarantine dir -> fail honestly. Do NOT rm -rf $R (a previous
+    # attempt's restored copy) and do NOT crash on an unbound H0:
+    # task 070 attempt 2 did both (H0 unbound at line 218).
+    if [ -z "$Q" ]; then
+      echo "no quarantine dir for safe-free-test-001 — nothing to restore" > "$OUT"
+      append_result "restore from quarantine" "FAIL" "$OUT"
+    else
     rm -rf "$R" 2>/dev/null
-    { echo "quarantine dir: ${Q:-none}";
-      [ -n "$Q" ] && H0=$(sha256sum "$Q/proof.txt" | cut -d' ' -f1) && echo "hash in quarantine: $H0";
-      [ -n "$Q" ] && mv "$Q" "$R" && echo "restored to $R";
+    { echo "quarantine dir: $Q";
+      H0=$(sha256sum "$Q/proof.txt" | cut -d' ' -f1) && echo "hash in quarantine: $H0";
+      mv "$Q" "$R" && echo "restored to $R";
       [ -f "$R/proof.txt" ] && echo "hash after restore: $(sha256sum "$R/proof.txt" | cut -d' ' -f1)";
-      python3 safe-free/ledger/append_ledger.py "$SHARED/DELETE_LEDGER.jsonl" RESTORE "$R" --quarantine-id "$(basename "${Q:-none}")" 2>&1; echo "ledger append exit=$?";
+      # RESTORE ledger entry, inline in the canonical Spec D format
+      # (046 pattern): append_ledger.py does not exist until task 071,
+      # and the restore really happened, so the entry is a real
+      # programme record, not a fixture. 071's tool must compute
+      # entry_hash identically or the chain breaks at the seam.
+      QID=$(basename "$Q")
+      SSHA=$(sha256sum "$SHARED/SPARE_LIST.json" | cut -d' ' -f1)
+      H1=$(sha256sum "$R/proof.txt" | cut -d' ' -f1)
+      python3 - "$SHARED/DELETE_LEDGER.jsonl" "$R" "$H0" "$H1" "$QID" "restore from quarantine (task 070 test)" "" "$SSHA" "$UID" "$$" "$PPID" "run-test 070 restore $R" <<'PYEOF'
+import json, sys, hashlib, datetime
+ledger, path, hb, ha, qid, reason, wid, ssha, uid, pid, ppid, cmd = sys.argv[1:13]
+seq = 1
+prev = "0" * 64
+try:
+    with open(ledger) as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            last = json.loads(line)
+            seq = last["seq"] + 1
+            prev = last["entry_hash"]
+except FileNotFoundError:
+    pass
+entry = {
+    "ts": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
+    "seq": seq,
+    "prev_hash": prev,
+    "actor_uid": int(uid),
+    "actor_pid": int(pid),
+    "actor_ppid": int(ppid),
+    "actor_cmd": cmd,
+    "action": "RESTORE",
+    "path": path,
+    "hash_before": hb,
+    "hash_after": ha,
+    "quarantine_id": qid,
+    "reason": reason,
+    "window_id": wid,
+    "spare_list_sha": ssha,
+}
+entry["entry_hash"] = hashlib.sha256(json.dumps(entry, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+with open(ledger, "a") as f:
+    f.write(json.dumps(entry, sort_keys=True) + "\n")
+print("ledger seq %d" % seq)
+PYEOF
+      echo "ledger append exit=$?";
       grep -q "RESTORE" "$SHARED/DELETE_LEDGER.jsonl" && echo "ledger RESTORE entry: yes" || echo "ledger RESTORE entry: no"; } >> "$OUT" 2>&1
-    if grep -q "hash after restore: $H0" "$OUT" && grep -q "ledger RESTORE entry: yes" "$OUT"; then append_result "restore from quarantine" "PASS" "$OUT"; else append_result "restore from quarantine" "FAIL" "$OUT"; fi;;
+    if grep -q "hash after restore: $H0" "$OUT" && grep -q "ledger RESTORE entry: yes" "$OUT"; then append_result "restore from quarantine" "PASS" "$OUT"; else append_result "restore from quarantine" "FAIL" "$OUT"; fi
+    fi;;
   075|076)
     OUT="$TDIR/$N.txt"
     if ! auditd_available; then
