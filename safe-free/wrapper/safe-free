@@ -27,6 +27,8 @@ Safe-free CLI Contract (Spec B)
 Commands:
   --quarantine <path>             Move path to ~/workspace/quarantine/ and log to ledger.
                                   Requires snapshot < 24h old.
+                                  HIGH rebuild cost also needs
+                                  --manual-approval <ticket> + YES.
   --hard-delete <quarantine-id>    Permanently delete item from quarantine.
                                   Requires snapshot < 24h old and verification.
   --dry-run --list <paths>        Print table: path, size, rebuild_cost_min,
@@ -84,9 +86,11 @@ canonicalize_path() {
 
 # Spare check: does the canonicalized path overlap a spare-listed entry?
 # Overlap = path == entry, path inside entry, or entry inside path.
-# Prints the matching entry path on stdout; exit 0 = overlap (DENY),
-# exit 1 = no overlap. Reads LIST_JSON directly (the caller verifies
-# the list's signature first — see the --quarantine flow below).
+# Prints "PROTECTION|entry_path" on stdout; exit 0 = overlap, 1 = none.
+# The caller decides by protection: NEVER_FREE -> DENY (Step 2);
+# QUARANTINE_ONLY -> falls through to the rebuild-cost gate (Step 3).
+# This is the only reading under which both spec steps are live — all 7
+# current entries are NEVER_FREE, so current behavior is unchanged.
 spare_check() {
     local target="${1:?path required}"
     python3 - "$LIST_JSON" "$target" <<'PYEOF'
@@ -101,10 +105,51 @@ for e in data.get("entries", []):
     if not ep:
         continue
     if target == ep or target.startswith(ep + "/") or ep.startswith(target + "/"):
-        print(ep)
+        print("%s|%s" % (e.get("protection", "NEVER_FREE"), ep))
         sys.exit(0)
 sys.exit(1)
 PYEOF
+}
+
+# Rebuild-cost gate (Step 3). Looks up the entry's rebuild_cost_class
+# from the spare list. NEVER -> DENY. HIGH -> requires a manual-approval
+# ticket + interactive YES. LOW/UNKNOWN -> pass. There is no force flag
+# and one must never be added.
+cost_gate() {
+    local entry_path="${1:?entry required}"
+    local ticket="${2:-}"
+    local cls
+    cls=$(python3 - "$LIST_JSON" "$entry_path" <<'PYEOF'
+import json, sys
+lst, target = sys.argv[1], sys.argv[2]
+try:
+    data = json.load(open(lst))
+except Exception:
+    print("UNKNOWN"); sys.exit(0)
+for e in data.get("entries", []):
+    if e.get("path") == target:
+        print(e.get("rebuild_cost_class", "UNKNOWN")); break
+else:
+    print("UNKNOWN")
+PYEOF
+)
+    if [[ "$cls" == "NEVER" ]]; then
+        echo "DENY: Rebuild cost class NEVER for $entry_path" >&2
+        return 1
+    fi
+    if [[ "$cls" == "HIGH" ]]; then
+        if [[ -z "$ticket" ]]; then
+            echo "DENY: HIGH rebuild cost requires --manual-approval <ticket>" >&2
+            return 1
+        fi
+        local confirmation
+        read -r -p "HIGH rebuild cost for $entry_path (ticket $ticket). type YES to confirm: " confirmation
+        if [[ "$confirmation" != "YES" ]]; then
+            echo "DENY: Confirmation not YES" >&2
+            return 1
+        fi
+    fi
+    return 0
 }
 
 # Verify the spare list. Prints the verifier's ALLOW/DENY. Returns 0/1.
@@ -199,12 +244,28 @@ case "$COMMAND" in
         ;;
     --quarantine)
         # Spec B order: verify spare list, canonicalize, root check,
-        # spare-overlap check. The move itself comes in tasks 042+.
+        # spare-overlap check (Step 2), rebuild-cost gate (Step 3).
+        # The move itself comes in tasks 043+.
+        # Parse --manual-approval <ticket> (for HIGH cost entries).
+        MANUAL_TICKET=""
+        Q_PATH=""
+        while [[ $# -gt 0 ]]; do
+            case "$1" in
+                --manual-approval)
+                    MANUAL_TICKET="${2:?ticket required}"
+                    shift 2
+                    ;;
+                *)
+                    Q_PATH="$1"
+                    shift
+                    ;;
+            esac
+        done
         if ! verify_spare > /dev/null 2>&1; then
             echo "DENY: Spare list verification failed."
             exit 1
         fi
-        TARGET_PATH="$(canonicalize_path "${1:?path required}")" || exit 1
+        TARGET_PATH="$(canonicalize_path "${Q_PATH:?path required}")" || exit 1
         if [[ "$TARGET_PATH" == "$SHARED_TARGET" ]]; then
             echo "DENY: Cannot quarantine the shared-target root" >&2
             exit 1
@@ -212,13 +273,21 @@ case "$COMMAND" in
         MATCHED=""
         MATCHED="$(spare_check "$TARGET_PATH" 2>/dev/null)" || true
         if [[ -n "$MATCHED" ]]; then
-            echo "DENY: Path overlaps spare entry $MATCHED" >&2
-            if [[ -f "${REPO_ROOT}/safe-free/ledger/append_ledger.py" ]]; then
-                python3 "${REPO_ROOT}/safe-free/ledger/append_ledger.py" "$LEDGER_FILE" SPARE_DENY "$TARGET_PATH" --reason "Overlaps spare entry $MATCHED" || true
+            MATCHED_PROTECTION="${MATCHED%%|*}"
+            MATCHED_ENTRY="${MATCHED#*|}"
+            if [[ "$MATCHED_PROTECTION" == "NEVER_FREE" ]]; then
+                echo "DENY: Path overlaps spare entry $MATCHED_ENTRY" >&2
+                if [[ -f "${REPO_ROOT}/safe-free/ledger/append_ledger.py" ]]; then
+                    python3 "${REPO_ROOT}/safe-free/ledger/append_ledger.py" "$LEDGER_FILE" SPARE_DENY "$TARGET_PATH" --reason "Overlaps spare entry $MATCHED_ENTRY" || true
+                fi
+                exit 1
             fi
-            exit 1
+            # QUARANTINE_ONLY: cost gate decides.
+            if ! cost_gate "$MATCHED_ENTRY" "$MANUAL_TICKET"; then
+                exit 1
+            fi
         fi
-        echo "Quarantine logic not implemented in this task (canonicalized: $TARGET_PATH, spare check passed)."
+        echo "Quarantine logic not implemented in this task (canonicalized: $TARGET_PATH, checks passed)."
         ;;
     --hard-delete)
         # Canonicalize first; the guarded delete comes in task 049.

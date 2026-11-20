@@ -1,10 +1,14 @@
 # Test: Spare List Overlap Protection
 
 ## Objective
-Verify that `safe-free --quarantine` denies when:
+Verify that `safe-free --quarantine` denies when a NEVER_FREE entry
+overlaps the target:
 1. Target path is exactly a spare entry.
 2. Target path is inside a spare entry.
 3. A spare entry is inside the target path.
+
+QUARANTINE_ONLY overlaps do NOT deny here — they fall through to the
+rebuild-cost gate (task 042). All 7 current entries are NEVER_FREE.
 
 The spare list is the v2 object format (`{schema_version: 2, entries:
 [{path, kind, protection, ...}]}`) — NOT a bare array of strings.
