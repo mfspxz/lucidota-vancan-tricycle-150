@@ -530,6 +530,56 @@ recheck_no_bench_refs() {
     return 0
 }
 
+# do_hard_delete: the ONLY rm in the codebase (Spec B Step 6, phase 2
+# only). Runs ONLY after the TTL gate (047) + both re-checks (048)
+# have passed — the caller enforces that order; this function re-verifies
+# the path itself and HALTs on any guard failure. Guards, in order:
+# non-empty, not `/`, directly under QUARANTINE_DIR, exists, is a real
+# directory (not a symlink). The delete is the single guarded
+# invocation below: `--` ends option parsing, quotes block
+# word-splitting/globbing. (The literal command string appears
+# exactly once in this file, at the invocation — never in comments.)
+# After the rm, the path must be gone or it HALTs. The HARD_DELETE
+# ledger entry is task 050's job (one task away); until then this
+# function prints a machine-readable record line to stdout.
+do_hard_delete() {
+    local QUARANTINE_PATH="${1:?quarantine path required}"
+    if ! test -n "$QUARANTINE_PATH"; then
+        echo "HALT: QUARANTINE_PATH is empty — refusing to delete" >&2
+        exit 1
+    fi
+    if ! test "$QUARANTINE_PATH" != "/"; then
+        echo "HALT: QUARANTINE_PATH is / — refusing to delete" >&2
+        exit 1
+    fi
+    if [[ "$QUARANTINE_PATH" != "${QUARANTINE_DIR}/"* ]]; then
+        echo "HALT: QUARANTINE_PATH is not under $QUARANTINE_DIR: $QUARANTINE_PATH" >&2
+        exit 1
+    fi
+    if [[ "$(dirname "$QUARANTINE_PATH")" != "$QUARANTINE_DIR" ]]; then
+        echo "HALT: QUARANTINE_PATH is not directly under $QUARANTINE_DIR: $QUARANTINE_PATH" >&2
+        exit 1
+    fi
+    if [[ ! -e "$QUARANTINE_PATH" ]]; then
+        echo "HALT: QUARANTINE_PATH does not exist: $QUARANTINE_PATH" >&2
+        exit 1
+    fi
+    if [[ -L "$QUARANTINE_PATH" ]]; then
+        echo "HALT: QUARANTINE_PATH is a symlink — refusing to delete: $QUARANTINE_PATH" >&2
+        exit 1
+    fi
+    if [[ ! -d "$QUARANTINE_PATH" ]]; then
+        echo "HALT: QUARANTINE_PATH is not a directory: $QUARANTINE_PATH" >&2
+        exit 1
+    fi
+    rm -rf -- "$QUARANTINE_PATH"
+    if [[ -e "$QUARANTINE_PATH" ]]; then
+        echo "HALT: Path still exists after rm: $QUARANTINE_PATH" >&2
+        exit 1
+    fi
+    echo "HARD_DELETE $(date -u +%Y-%m-%dT%H:%M:%SZ) path=$QUARANTINE_PATH"
+}
+
 if [[ $# -eq 0 ]]; then
     show_help
     exit 0
@@ -631,10 +681,9 @@ case "$COMMAND" in
         ;;
     --hard-delete)
         # Task 047: --hard-delete --from-quarantine <id>, phase 2 only.
-        # TTL gate (047) + spare re-check and bench re-check (048) are
-        # live; the guarded rm (049) and the HARD_DELETE ledger entry
-        # (050) come next. Until then, a fully-checked id stops at the
-        # placeholder — no delete is performed by this task.
+        # TTL gate (047) + spare re-check and bench re-check (048) +
+        # guarded rm (049) are live; the HARD_DELETE ledger entry
+        # (050) comes next.
         if [[ "${1:-}" != "--from-quarantine" ]]; then
             echo "Error: --hard-delete requires --from-quarantine <id>" >&2
             exit 1
@@ -654,7 +703,8 @@ case "$COMMAND" in
         if ! recheck_no_bench_refs "${QUARANTINE_DIR}/${HD_ID}"; then
             exit 1
         fi
-        echo "All checks passed for $HD_ID — hard-delete logic comes in tasks 049-050 (no delete performed)."
+        do_hard_delete "${QUARANTINE_DIR}/${HD_ID}"
+        echo "SUCCESS: Quarantine item $HD_ID hard-deleted."
         ;;
     *)
         echo "Error: Unknown command $COMMAND"
