@@ -12,7 +12,7 @@ An unauthorized deletion event occurred where assets were removed from the share
 ## Evidence
 - Ledger gap detected: No `QUARANTINE` or `HARD_DELETE` entries match the missing assets.
 - Filesystem audit shows missing paths but no associated `safe-free` wrapper logs.
-- Loss 1: Remediator build directory is missing; not found in freed sets or ledger.
+- Loss 1: Remediator build dir, gone, not in either freed set, no ledger entry.
 - Loss 2: mongo-atlas build output is missing; UNRECORDED; source intact; ping binary rebuild cost = 31 min.
 
 ## Driver Analysis
