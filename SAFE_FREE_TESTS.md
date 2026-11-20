@@ -519,3 +519,11 @@ ausearch cannot run — test BLOCKED, not faked.
 ```
 RESULT: BLOCKED
 
+## Task 076 — auditd test (auditd unavailable)
+```text
+auditctl: NOT INSTALLED
+auditd status: not running / unavailable in this VM
+ausearch cannot run — test BLOCKED, not faked.
+```
+RESULT: BLOCKED
+
