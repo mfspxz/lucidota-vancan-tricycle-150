@@ -453,3 +453,11 @@ exit=1
 ```
 RESULT: DENY
 
+## Task 060 — hard-delete before TTL denied
+```text
+quarantine_id: 20261120_161418_safe-free-test-001_2457fd46
+DENY: TTL not met for 20261120_161418_safe-free-test-001_2457fd46 (class UNKNOWN, age 0d, required 7d)
+exit=1
+```
+RESULT: DENY
+
