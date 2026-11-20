@@ -233,3 +233,13 @@ exit=1
 ```
 RESULT: DENY
 
+## Task 054 — dry-run DENY /home/hatch/workspace/organelle/factory/shared-target/mongo-atlas
+```text
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/home/hatch/workspace/organelle/factory/shared-target/mongo-atlas NOT_FOUND  -               -               -                              -         
+DENY: Path(s) overlap spare entries: /home/hatch/workspace/organelle/factory/shared-target/mongo-atlas
+exit=1
+```
+RESULT: DENY
+
