@@ -29,3 +29,10 @@ NEVER class present: yes
 ```
 RESULT: DENY
 
+## Task 025 — valid list verifies
+```text
+ALLOW
+exit=0
+```
+RESULT: ALLOW
+

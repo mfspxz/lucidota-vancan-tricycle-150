@@ -107,6 +107,34 @@ def check_signature(json_path, sig_path):
     return True, "Signature match"
 
 
+def validate_manual(data):
+    """Same rules as SPARE_LIST.schema.json, used only if jsonschema is missing."""
+    if not isinstance(data, dict):
+        return False, "root is not a JSON object"
+    if data.get("schema_version") != 2:
+        return False, "schema_version is not 2"
+    entries = data.get("entries")
+    if not isinstance(entries, list):
+        return False, "entries is not a list"
+    for i, e in enumerate(entries):
+        if not isinstance(e, dict):
+            return False, "entry %d is not an object" % i
+        missing = ENTRY_FIELDS - set(e)
+        if missing:
+            return False, "entry %d missing fields: %s" % (i, ",".join(sorted(missing)))
+        if e["protection"] not in PROTECTIONS:
+            return False, "entry %d protection %r not in v2 enum" % (i, e["protection"])
+        if e["rebuild_cost_class"] not in CLASSES:
+            return False, "entry %d class %r not in enum" % (i, e["rebuild_cost_class"])
+        if e["kind"] not in KINDS:
+            return False, "entry %d kind %r not in enum" % (i, e["kind"])
+        if not isinstance(e["rebuild_cost_min"], int) or isinstance(e["rebuild_cost_min"], bool):
+            return False, "entry %d rebuild_cost_min is not an integer" % i
+        if e["rebuild_cost_class"] == "NEVER" and e["rebuild_cost_min"] != 9999:
+            return False, "entry %d class NEVER but cost is not 9999" % i
+    return True, "schema valid (manual)"
+
+
 def validate_schema(data):
     """Validates the JSON structure. Tries jsonschema first, falls back to manual."""
     try:
@@ -115,18 +143,7 @@ def validate_schema(data):
             schema = json.load(f)
         jsonschema.validate(instance=data, schema=schema)
     except ImportError:
-        # Manual fallback if jsonschema is not installed
-        if not isinstance(data, list):
-            return False, "root must be a list"
-        for i, entry in enumerate(data):
-            if not isinstance(entry, dict):
-                return False, "entry %d is not an object" % i
-            if "path" not in entry:
-                return False, "entry %d missing 'path'" % i
-            if entry.get("kind") not in KINDS:
-                return False, "entry %d has invalid kind: %s" % (i, entry.get("kind"))
-            if entry.get("protection") not in PROTECTIONS and entry.get("protection") != "NONE":
-                return False, "entry %d has invalid protection: %s" % (i, entry.get("protection"))
+        return validate_manual(data)
     except (OSError, json.JSONDecodeError) as e:
         return False, "schema file error: %s" % e
     except Exception as e:
@@ -134,11 +151,11 @@ def validate_schema(data):
     return True, "Schema valid"
 
 
-def check_rebuild_requirements(data):
-    """Ensure every entry has rebuild_cost_min and rebuild_cmd."""
-    if not isinstance(data, list):
-        return False, "data is not a list"
-    for i, entry in enumerate(data):
+def check_rebuild_requirements(entries):
+    """Ensure every entry has rebuild_cost_min and rebuild_cmd. Takes the entries list."""
+    if not isinstance(entries, list):
+        return False, "entries is not a list"
+    for i, entry in enumerate(entries):
         if "rebuild_cost_min" not in entry:
             return False, "entry %d (path: %s) missing rebuild_cost_min" % (i, entry.get("path", "UNKNOWN"))
         if "rebuild_cmd" not in entry:
@@ -185,7 +202,7 @@ def main():
         deny(msg, json_path)
 
     # 4. Rebuild Costs/Cmds
-    ok, msg = check_rebuild_requirements(data)
+    ok, msg = check_rebuild_requirements(data.get("entries"))
     if not ok:
         deny(msg, json_path)
 

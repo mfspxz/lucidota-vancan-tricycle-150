@@ -27,7 +27,16 @@ need_count() { local c; c=$(grep -c -- "$2" "$1" 2>/dev/null); [ "$c" -ge "$3" ]
 valid_json() { python3 -m json.tool "$1" >/dev/null 2>&1 || fail "invalid JSON: $1"; }
 task_text() { grep "^\- \[ \] \*\*$N\*\*" "$TASKS" | head -1; }
 # need_test <task> <verdict>: driver-appended real output for a test task.
-need_test() { need_grep "$TESTS" "## Task $1"; need_grep "$TESTS" "RESULT: $2"; }
+need_test() { # $1=task $2=verdict — RESULT must sit inside the DRIVER's own
+  # section (## Task NNN — ... or ## Task NNN (retry) — ...), never in
+  # executor prose. Task 025's executor pasted a fake RESULT: ALLOW while
+  # the driver's real test FAILED — the old unscoped grep passed it.
+  grep -q "^## Task $1\( (retry)\)\? —" "$TESTS" || fail "missing driver section for task $1"
+  awk -v n="$1" -v v="$2" '
+    /^## Task / { in_section = ($0 ~ "^## Task " n "( \\(retry\\))? —") }
+    in_section && $0 == "RESULT: " v { found = 1 }
+    END { exit(found ? 0 : 1) }' "$TESTS" || fail "missing RESULT: $2 in driver section for task $1"
+}
 need_exec() { [ -x "$1" ] || fail "not executable: $1"; }
 
 case "$N" in
