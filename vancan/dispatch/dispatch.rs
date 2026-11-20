@@ -1,36 +1,46 @@
-//! Dispatch module for VanCan.
-//! Handles the assignment of drivers to lots using pure functions.
+use crate::dispatch::oracle_gates::{check_driver_availability, GateResult};
 
-pub struct Lot {
-    pub id: u64,
-    pub status: LotStatus,
-}
-
-#[derive(PartialEq, Clone, Copy)]
-pub enum LotStatus {
-    Pending,
-    Assigned,
-    PickedUp,
+#[derive(Debug, Clone, Copy)]
+pub struct Location {
+    pub lat: f64,
+    pub lon: f64,
 }
 
 pub struct Driver {
-    pub id: u64,
-    pub is_available: bool,
+    pub id: u32,
+    pub location: Location,
+    pub is_active: bool,
+    pub has_capacity: bool,
 }
 
-/// Pure function to assign the first available driver to a lot.
-/// Returns the ID of the assigned driver or None if no drivers are available.
-pub fn assign_driver(lot: &Lot, available_drivers: &[Driver]) -> Option<u64> {
-    // Only assign if the lot is Pending
-    if lot.status != LotStatus::Pending {
-        return None;
-    }
+pub fn haversine_distance(p1: Location, p2: Location) -> f64 {
+    let r = 6371.0; // Earth radius in km
+    let d_lat = (p2.lat - p1.lat).to_radians();
+    let d_lon = (p2.lon - p1.lon).to_radians();
+    let a = (d_lat / 2.0).sin().powi(2) 
+        + p1.lat.to_radians().cos() * p2.lat.to_radians().cos() * (d_lon / 2.0).sin().powi(2);
+    let c = 2.0 * a.sqrt().atan2((1.0 - a).sqrt());
+    r * c
+}
 
-    // Deterministic selection: pick the first driver who is actually available
-    available_drivers
-        .iter()
-        .find(|d| d.is_available)
-        .map(|d| d.id)
+pub fn find_closest_available_driver(lot_location: Location, drivers: &[Driver]) -> Option<u32> {
+    let mut closest_id = None;
+    let mut min_dist = f64::MAX;
+
+    for driver in drivers {
+        // Deterministic gate check
+        match check_driver_availability(driver.is_active, driver.has_capacity) {
+            GateResult::Allow => {
+                let dist = haversine_distance(lot_location, driver.location);
+                if dist < min_dist {
+                    min_dist = dist;
+                    closest_id = Some(driver.id);
+                }
+            }
+            GateResult::Deny(_) => continue,
+        }
+    }
+    closest_id
 }
 
 #[cfg(test)]
@@ -38,37 +48,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_assign_driver_success() {
-        let lot = Lot { id: 101, status: LotStatus::Pending };
+    fn test_closest_driver_selection() {
+        let lot = Location { lat: 49.2827, lon: -123.1207 }; // Vancouver
         let drivers = vec![
-            Driver { id: 1, is_available: false },
-            Driver { id: 2, is_available: true },
-            Driver { id: 3, is_available: true },
+            Driver { id: 1, location: Location { lat: 49.2830, lon: -123.1210 }, is_active: true, has_capacity: true }, // Close
+            Driver { id: 2, location: Location { lat: 49.2900, lon: -123.1300 }, is_active: true, has_capacity: true }, // Farther
+            Driver { id: 3, location: Location { lat: 49.2828, lon: -123.1208 }, is_active: false, has_capacity: true }, // Closer but inactive
         ];
-        
-        // Should pick the first available driver (ID 2)
-        assert_eq!(assign_driver(&lot, &drivers), Some(2));
+
+        let result = find_closest_available_driver(lot, &drivers);
+        assert_eq!(result, Some(1));
     }
 
     #[test]
-    fn test_assign_driver_none_available() {
-        let lot = Lot { id: 102, status: LotStatus::Pending };
+    fn test_no_available_drivers() {
+        let lot = Location { lat: 49.2827, lon: -123.1207 };
         let drivers = vec![
-            Driver { id: 1, is_available: false },
-            Driver { id: 2, is_available: false },
+            Driver { id: 1, location: Location { lat: 49.2830, lon: -123.1210 }, is_active: false, has_capacity: true },
+            Driver { id: 2, location: Location { lat: 49.2900, lon: -123.1300 }, is_active: true, has_capacity: false },
         ];
-        
-        assert_eq!(assign_driver(&lot, &drivers), None);
-    }
 
-    #[test]
-    fn test_assign_driver_lot_not_pending() {
-        let lot = Lot { id: 103, status: LotStatus::Assigned };
-        let drivers = vec![
-            Driver { id: 1, is_available: true },
-        ];
-        
-        // Should not assign if lot is already Assigned
-        assert_eq!(assign_driver(&lot, &drivers), None);
+        let result = find_closest_available_driver(lot, &drivers);
+        assert_eq!(result, None);
     }
 }
