@@ -29,6 +29,10 @@ Commands:
                                   Requires snapshot < 24h old.
   --hard-delete <quarantine-id>    Permanently delete item from quarantine.
                                   Requires snapshot < 24h old and verification.
+  --dry-run --list <paths>        Print table: path, size, rebuild_cost_min,
+                                  rebuild_cost_class, rebuild_cmd, spare_check.
+                                  No delete, no mv. Spare verify fail = DENY,
+                                  no table.
   --verify-spare-list <json> <sha> <sig>  Verify spare list integrity.
   --append-ledger <action> <path> [reason] Append entry to DELETE_LEDGER.jsonl.
   --verify-ledger <ledger-file>    Verify hash-chain of the ledger.
@@ -47,6 +51,69 @@ Environment:
 EOF
 }
 
+# Verify the spare list. Prints the verifier's ALLOW/DENY. Returns 0/1.
+verify_spare() {
+    if [[ ! -f "${LIST_JSON}" ]]; then
+        echo "DENY: Spare list not found at ${LIST_JSON}"
+        return 1
+    fi
+    if [[ ! -f "${LIST_SHA}" ]]; then
+        echo "DENY: SHA256 file not found at ${LIST_SHA}"
+        return 1
+    fi
+    if [[ ! -f "${LIST_SIG}" ]]; then
+        echo "DENY: Signature file not found at ${LIST_SIG}"
+        return 1
+    fi
+    python3 "${REPO_ROOT}/safe-free/spare/verify_spare_list.py" \
+        "${LIST_JSON}" \
+        "${LIST_SHA}" \
+        "${LIST_SIG}"
+}
+
+# --dry-run --list <paths>: print the table. No delete, no mv.
+# Spare verify fail = DENY + no table. Cost fields come from the spare
+# list JSON for listed paths; unlisted paths show UNKNOWN.
+do_dry_run_list() {
+    if ! verify_spare > /dev/null 2>&1; then
+        echo "DENY: Spare list verification failed."
+        exit 1
+    fi
+
+    printf "%-50s %-10s %-15s %-15s %-30s %-10s\n" "Path" "Size" "Cost_Min" "Cost_Class" "Rebuild_Cmd" "Spare_Check"
+    printf "%-50s %-10s %-15s %-15s %-30s %-10s\n" "--------------------------------------------------" "----------" "---------------" "---------------" "------------------------------" "----------"
+
+    for p in "$@"; do
+        if [[ ! -e "$p" ]]; then
+            printf "%-50s %-10s %-15s %-15s %-30s %-10s\n" "$p" "NOT_FOUND" "-" "-" "-" "-"
+            continue
+        fi
+        local size
+        size=$(du -sh "$p" | cut -f1)
+        local lookup
+        lookup=$(python3 - "$LIST_JSON" "$p" <<'PYEOF'
+import json, sys
+lst, target = sys.argv[1], sys.argv[2]
+try:
+    data = json.load(open(lst))
+except Exception:
+    print("NO|UNKNOWN|UNKNOWN|UNKNOWN_NEEDS_USER"); sys.exit(0)
+for e in data.get("entries", []):
+    if e.get("path") == target:
+        print("YES|%s|%s|%s" % (e.get("rebuild_cost_min", "UNKNOWN"),
+              e.get("rebuild_cost_class", "UNKNOWN"),
+              e.get("rebuild_cmd", "UNKNOWN_NEEDS_USER")))
+        break
+else:
+    print("NO|UNKNOWN|UNKNOWN|UNKNOWN_NEEDS_USER")
+PYEOF
+)
+        local spare_check cost_min cost_class rebuild_cmd
+        IFS='|' read -r spare_check cost_min cost_class rebuild_cmd <<< "$lookup"
+        printf "%-50s %-10s %-15s %-15s %-30s %-10s\n" "$p" "$size" "$cost_min" "$cost_class" "$rebuild_cmd" "$spare_check"
+    done
+}
+
 if [[ $# -eq 0 ]]; then
     show_help
     exit 0
@@ -60,26 +127,19 @@ case "$COMMAND" in
         show_help
         ;;
     --verify-spare-list)
-        # Interface: python3 safe-free/spare/verify_spare_list.py <list.json> <sha256-file> <sig-file>
         # No delete in this path. Exit 0 on ALLOW, 1 on DENY.
-        if [[ ! -f "${LIST_JSON}" ]]; then
-            echo "DENY: Spare list not found at ${LIST_JSON}"
-            exit 1
-        fi
-        if [[ ! -f "${LIST_SHA}" ]]; then
-            echo "DENY: SHA256 file not found at ${LIST_SHA}"
-            exit 1
-        fi
-        if [[ ! -f "${LIST_SIG}" ]]; then
-            echo "DENY: Signature file not found at ${LIST_SIG}"
-            exit 1
-        fi
-
-        python3 "${REPO_ROOT}/safe-free/spare/verify_spare_list.py" \
-            "${LIST_JSON}" \
-            "${LIST_SHA}" \
-            "${LIST_SIG}"
+        verify_spare
         exit $?
+        ;;
+    --dry-run)
+        if [[ "${1:-}" == "--list" ]]; then
+            shift
+            do_dry_run_list "$@"
+            exit 0
+        else
+            echo "Error: --dry-run must be followed by --list <paths>"
+            exit 1
+        fi
         ;;
     --quarantine)
         # Placeholder for quarantine logic (implemented in tasks 041+)
