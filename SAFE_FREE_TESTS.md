@@ -475,3 +475,15 @@ exit=1
 ```
 RESULT: DENY
 
+## Task 063 — dry-run deterministic
+```text
+dry-run outputs identical
+```
+RESULT: PASS
+
+## Task 063 (retry) — dry-run deterministic
+```text
+dry-run outputs identical
+```
+RESULT: PASS
+
