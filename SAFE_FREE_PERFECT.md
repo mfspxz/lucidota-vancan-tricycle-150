@@ -32,6 +32,11 @@ All deletion activities within the workspace must be routed through the `safe-fr
 - 0% of deletions performed via shell aliases, scripts, or manual commands that bypass the `safe-free` wrapper logic.
 - 100% adherence to the snapshot requirement (a snapshot must exist from the last 24h before any quarantine or hard-delete operation).
 
+## 6. Incident Closure Rigor
+Incident reports for unrecorded deletions must be closed only with verifiable evidence.
+- If the deleter remains unknown, the incident stays OPEN.
+- No "probably freeing window" or speculative closures are permitted.
+
 ## Summary Metric
 | Metric | Perfect Target |
 | :--- | :--- |
