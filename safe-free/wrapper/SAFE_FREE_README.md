@@ -43,7 +43,7 @@ safe-free --hard-delete --from-quarantine <quarantine-id>
 ## Critical Constraints
 - **No Hard Deletes except from quarantine:** nothing is ever deleted in place. Every delete goes through quarantine first, then the TTL gate, then the re-checks.
 - **Snapshot Required:** The wrapper will `DENY` any quarantine request if no snapshot of the root has been taken within the last 24 hours.
-- **Ledgering:** Every action is hash-chained in `DELETE_LEDGER.jsonl`. A broken chain means the ledger was tampered with — verify it with `verify_ledger.py` (task 071) and declare a gap, never backfill.
+- **Ledgering:** Every action is hash-chained in `DELETE_LEDGER.jsonl`. A broken chain means the ledger was tampered with — verify it with `verify_ledger.py` (task 080) and declare a gap, never backfill.
 - **No `--force` flag exists:** there is no way to override a spare DENY or a TTL DENY from the command line. HIGH-cost frees need a `--manual-approval <ticket>` and a human confirmation.
 
 ## Safety Aliases (interactive shells only)

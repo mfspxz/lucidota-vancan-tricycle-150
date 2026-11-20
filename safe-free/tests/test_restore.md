@@ -25,8 +25,8 @@ both survive the round trip.
 4. Hash `proof.txt` after restore — must equal H0.
 5. Append a RESTORE entry to `DELETE_LEDGER.jsonl` — inline, in the
    canonical Spec D format (046 pattern): `append_ledger.py` does not
-   exist until task 071, and the restore really happened, so the entry
-   is a real programme record, not a fixture. Task 071's tool must
+   exist until task 078, and the restore really happened, so the entry
+   is a real programme record, not a fixture. Task 078's tool must
    compute `entry_hash` identically or the chain breaks at the seam.
 
 ## Result

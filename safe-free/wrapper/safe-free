@@ -288,9 +288,9 @@ check_same_fs() {
 
 # ledger_append_quarantine: append a Spec D QUARANTINE entry to
 # DELETE_LEDGER.jsonl (hash-chained JSONL). append_ledger.py does not
-# exist until task 071, and "no quarantine without ledger" is the
+# exist until task 078, and "no quarantine without ledger" is the
 # rule — so the append lives here until then, in the CANONICAL format
-# below. Task 071's append_ledger.py MUST compute entry_hash
+# below. Task 078's append_ledger.py MUST compute entry_hash
 # identically (sha256 over json.dumps(entry-minus-entry_hash,
 # sort_keys=True, separators=(',', ':'))) or the chain breaks at the
 # seam; the 071-095 gate verifies the chain across it. Any failure
@@ -346,10 +346,10 @@ PYEOF
 
 # ledger_append_hard_delete: append a Spec D HARD_DELETE entry to
 # DELETE_LEDGER.jsonl (hash-chained JSONL). Same rule as 046:
-# append_ledger.py does not exist until task 071, and "no hard-delete
+# append_ledger.py does not exist until task 078, and "no hard-delete
 # without ledger" is the rule — so the append lives here until then,
 # in the CANONICAL format below, with one extra field the task names:
-# "approver" (the hash covers it; 071's append_ledger.py computes
+# "approver" (the hash covers it; 078's append_ledger.py computes
 # entry_hash over the whole entry minus entry_hash, extra fields
 # included). hash_after is "" — the deleted path has no after-state.
 # Any failure exits nonzero — the caller CANNOT roll the delete back
@@ -621,7 +621,7 @@ recheck_no_bench_refs() {
 # the HARD_DELETE ledger entry is appended (task 050). A ledger
 # failure after a successful rm CANNOT roll back — the bytes are
 # gone — so it HALTs with the gap named loud (GAP_DECLARED machinery
-# is task 071+).
+# is task 082+).
 do_hard_delete() {
     local QUARANTINE_PATH="${1:?quarantine path required}"
     local q_id="${2:?quarantine id required}"
@@ -667,7 +667,7 @@ do_hard_delete() {
     local spare_sha
     spare_sha="$(sha256sum "$LIST_JSON" | cut -d' ' -f1)"
     if ! ledger_append_hard_delete "$QUARANTINE_PATH" "$hash_before" "$q_id" "$reason" "$window_id" "$approver" "$spare_sha"; then
-        echo "HALT: HARD_DELETE ledger append FAILED after delete — $QUARANTINE_PATH is GONE with NO ledger entry. GAP: declare GAP_DECLARED (task 071+) and investigate. Manual intervention required." >&2
+        echo "HALT: HARD_DELETE ledger append FAILED after delete — $QUARANTINE_PATH is GONE with NO ledger entry. GAP: declare GAP_DECLARED (task 082+) and investigate. Manual intervention required." >&2
         exit 1
     fi
 }

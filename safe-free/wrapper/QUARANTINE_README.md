@@ -48,7 +48,7 @@ is denied (fail-closed).
    mv ~/workspace/quarantine/<quarantine-id> <original-path>
    ```
 3. **Record the RESTORE** in the ledger. Until `append_ledger.py`
-   lands (task 071), the append is inline in the canonical Spec D
+   lands (task 078), the append is inline in the canonical Spec D
    format (046 pattern — see the task-070 test for the working
    form). The target command once the tool exists:
    ```bash
@@ -77,5 +77,5 @@ Hard-deletion is performed ONLY by the `safe-free` wrapper
 
 Explicitly NOT part of the `--hard-delete` path: no snapshot check
 (the snapshot gate lives in `do_quarantine` only) and no ledger
-chain verification (`verify_ledger.py` lands at task 071+). Do not
+chain verification (`verify_ledger.py` lands at task 080). Do not
 claim either here until the code does it.

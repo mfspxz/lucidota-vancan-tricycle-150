@@ -223,9 +223,9 @@ PYEOF
       mv "$Q" "$R" && echo "restored to $R";
       [ -f "$R/proof.txt" ] && echo "hash after restore: $(sha256sum "$R/proof.txt" | cut -d' ' -f1)";
       # RESTORE ledger entry, inline in the canonical Spec D format
-      # (046 pattern): append_ledger.py does not exist until task 071,
+      # (046 pattern): append_ledger.py does not exist until task 078,
       # and the restore really happened, so the entry is a real
-      # programme record, not a fixture. 071's tool must compute
+      # programme record, not a fixture. 078's tool must compute
       # entry_hash identically or the chain breaks at the seam.
       QID=$(basename "$Q")
       SSHA=$(sha256sum "$SHARED/SPARE_LIST.json" | cut -d' ' -f1)
@@ -294,12 +294,38 @@ PYEOF
     fi;;
   078)
     OUT="$TDIR/078.txt"
+    : > "$OUT"
     L="$TDIR/test-ledger.jsonl"; rm -f "$L"
-    python3 safe-free/ledger/append_ledger.py "$L" QUARANTINE /tmp/dummy-1 >> "$OUT" 2>&1
-    python3 safe-free/ledger/append_ledger.py "$L" QUARANTINE /tmp/dummy-2 >> "$OUT" 2>&1
-    python3 safe-free/ledger/append_ledger.py "$L" SPARE_DENY /tmp/dummy-3 >> "$OUT" 2>&1
-    python3 safe-free/ledger/verify_ledger.py "$L" >> "$OUT" 2>&1; echo "verify exit=$?" >> "$OUT"
-    grep -qi "OK" "$OUT" && append_result "append 3x + chain verify" "PASS" "$OUT" || append_result "append 3x + chain verify" "FAIL" "$OUT";;
+    SSHA=$(sha256sum "$SHARED/SPARE_LIST.json" | cut -d' ' -f1)
+    python3 safe-free/ledger/append_ledger.py "$L" QUARANTINE /tmp/dummy-1 --spare-list-sha "$SSHA" --quarantine-id test-q-1 >> "$OUT" 2>&1
+    python3 safe-free/ledger/append_ledger.py "$L" QUARANTINE /tmp/dummy-2 --spare-list-sha "$SSHA" --quarantine-id test-q-2 >> "$OUT" 2>&1
+    python3 safe-free/ledger/append_ledger.py "$L" SPARE_DENY /tmp/dummy-3 --spare-list-sha "$SSHA" >> "$OUT" 2>&1
+    # Chain verify, inline (046 pattern): verify_ledger.py is task
+    # 080's tool and does not exist yet. Recompute every entry_hash
+    # and every prev_hash link over the test ledger, and check the
+    # seqs run 1..3 with no gap.
+    python3 - "$L" <<'PYEOF' >> "$OUT" 2>&1
+import json, sys, hashlib
+ledger = sys.argv[1]
+prev = "0" * 64
+n = 0
+for line in open(ledger):
+    line = line.strip()
+    if not line:
+        continue
+    e = json.loads(line)
+    h = e.pop("entry_hash")
+    calc = hashlib.sha256(json.dumps(e, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    assert calc == h, f"entry_hash mismatch at seq {e.get('seq')}"
+    assert e["prev_hash"] == prev, f"prev_hash break at seq {e.get('seq')}"
+    assert e["seq"] == n + 1, f"seq gap at seq {e.get('seq')}"
+    prev = h
+    n += 1
+assert n == 3, f"expected 3 entries, got {n}"
+print("OK")
+PYEOF
+    echo "verify exit=$?" >> "$OUT"
+    grep -qi "^OK$" "$OUT" && append_result "append 3x + chain verify" "PASS" "$OUT" || append_result "append 3x + chain verify" "FAIL" "$OUT";;
   080)
     OUT="$TDIR/080.txt"
     run_and_capture "$OUT" python3 safe-free/ledger/verify_ledger.py "$SHARED/DELETE_LEDGER.jsonl"

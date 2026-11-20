@@ -527,3 +527,29 @@ ausearch cannot run — test BLOCKED, not faked.
 ```
 RESULT: BLOCKED
 
+## Task 078 — append 3x + chain verify
+```text
+python3: can't open file '/home/hatch/workspace/vancan-tricycle-150/safe-free/ledger/verify_ledger.py': [Errno 2] No such file or directory
+verify exit=2
+```
+RESULT: FAIL
+
+## Task 078 (retry) — append 3x + chain verify
+```text
+python3: can't open file '/home/hatch/workspace/vancan-tricycle-150/safe-free/ledger/verify_ledger.py': [Errno 2] No such file or directory
+verify exit=2
+python3: can't open file '/home/hatch/workspace/vancan-tricycle-150/safe-free/ledger/verify_ledger.py': [Errno 2] No such file or directory
+verify exit=2
+```
+RESULT: FAIL
+
+## Task 078 (retry) — append 3x + chain verify
+```text
+ledger seq 1
+ledger seq 2
+ledger seq 3
+OK
+verify exit=0
+```
+RESULT: PASS
+

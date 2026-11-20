@@ -7,7 +7,7 @@ canonical Spec D format (same as 046's QUARANTINE entries), with
 quarantine_id, hash_before (tree hash captured BEFORE the rm),
 reason, window_id, and approver. hash_after is "" — the deleted
 path has no after-state. The append is inline in the wrapper
-(append_ledger.py does not exist until task 071); 071's tool MUST
+(append_ledger.py does not exist until task 078); 078's tool MUST
 compute entry_hash identically or the chain breaks at the seam.
 
 ## Test cases
