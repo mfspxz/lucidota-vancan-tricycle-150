@@ -2,16 +2,23 @@
 """nim-apply.py — apply NIM codegen output to the working tree, deterministically.
 
 Input: a file holding the NIM chat output (JSON envelope with a `content`
-field, or raw markdown). The model must emit one fenced block per file:
+field, or raw markdown). The model must emit one fenced block per file.
+Accepted fence headers (models vary — all three are parsed):
 
     ```rust filename=vancan/payout/payout.rs
-    ...full new file content...
-    ```
+    ```rust=vancan/payout/payout.rs
+    ```vancan/payout/payout.rs
 
 and mkdir blocks for directories:
 
     ```mkdir path=vancan/canner/
     ```
+
+Parsing is span-based: a block runs from its opener to the next file
+opener (or EOF); only the LAST fence in the span is stripped, so nested
+fences inside file content survive. A trailing ACCEPT line is stripped
+from the last block. Edge case: a file whose own content ends with a
+fence loses that final fence — acceptable, no deliverable does that.
 
 Rules:
 - Only paths under the repo root (or the tricycle app dir, if given) are
@@ -27,16 +34,48 @@ import re
 import sys
 import tempfile
 
-BLOCK_RE = re.compile(
-    r"```([A-Za-z0-9_+-]*)\s+filename=([^\s`]+)\s*\n(.*?)```",
-    re.DOTALL,
-)
+FENCE_OPEN_RE = re.compile(r"```([^\n`]*)\n")
 MKDIR_RE = re.compile(r"```mkdir\s+path=([^\s`]+)\s*```", re.DOTALL)
+KNOWN_EXT = (".md", ".json", ".sql", ".rs", ".html", ".geojson", ".py",
+             ".toml", ".js", ".ts", ".txt", ".css", ".sh")
+
+
+def parse_file_path(info):
+    """Return the file path from a fence info string, or None."""
+    info = info.strip()
+    if not info or info.startswith("mkdir"):
+        return None
+    m = re.search(r"filename=([^\s`]+)", info)
+    if m:
+        return m.group(1)
+    if "=" in info:
+        # ```lang=path form (no 'filename=' word)
+        _lang, _, path = info.partition("=")
+        path = path.strip()
+        if path:
+            return path
+    # Bare path form: must look like a path (slash or known extension).
+    if "/" in info or info.endswith(KNOWN_EXT):
+        return info
+    return None
+
+
+def strip_trailing_fence_and_accept(span):
+    """Drop a trailing ACCEPT line, then the last closing fence, from a span."""
+    lines = span.rstrip("\n").split("\n")
+    while lines and lines[-1].strip() == "":
+        lines.pop()
+    if lines and re.match(r"ACCEPT:\s*(PASS|FAIL)", lines[-1].strip()):
+        lines.pop()
+        while lines and lines[-1].strip() == "":
+            lines.pop()
+    if lines and lines[-1].strip() == "```":
+        lines.pop()
+    return "\n".join(lines) + "\n"
 
 
 def safe_join(root, path):
     if os.path.isabs(path):
-        # Allow absolute paths only inside an allowed root.
         ap = os.path.realpath(path)
         if not ap.startswith(os.path.realpath(root) + os.sep):
             raise ValueError(f"absolute path outside repo root: {path}")
@@ -79,8 +118,25 @@ def main():
     if not text.strip():
         print("nim-apply: empty content")
         return 1
+    # Find file-block openers in order.
+    openers = []  # (path, content_start_offset)
+    for m in FENCE_OPEN_RE.finditer(text):
+        path = parse_file_path(m.group(1))
+        if path is not None:
+            openers.append((path, m.end()))
     wrote, made = [], []
-    for _lang, fname, body in BLOCK_RE.findall(text):
+    for i, (fname, start) in enumerate(openers):
+        if i + 1 < len(openers):
+            # Span ends at the next opener's own fence (the last ``` before
+            # the next block's content starts); our closing fence stays in
+            # the span and is stripped by strip_trailing_fence_and_accept.
+            end = text.rfind("```", start, openers[i + 1][1])
+            if end == -1:
+                end = openers[i + 1][1]
+        else:
+            end = len(text)
+        span = text[start:end]
+        body = strip_trailing_fence_and_accept(span)
         target = None
         for r in roots:
             try:
@@ -91,7 +147,7 @@ def main():
         if target is None:
             print(f"nim-apply: rejected path: {fname}")
             return 1
-        atomic_write(target, body if body.endswith("\n") else body + "\n")
+        atomic_write(target, body)
         wrote.append(os.path.relpath(target, root))
     for dpath in MKDIR_RE.findall(text):
         target = None

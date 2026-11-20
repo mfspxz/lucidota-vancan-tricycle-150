@@ -160,10 +160,23 @@ $(task_note "$n")"
       grep -q "ACCEPT: PASS" "driver/logs/task-$N.log" || { say "HALT: task $N executor did not report ACCEPT: PASS"; exit 1; }
     else
       if ! nim_run "$N" "$n" "$TEXT" "$RETRY" "$TRI"; then
+        if [ "$attempt" -lt "$ATTEMPTS" ]; then
+          say "NIM call/apply failed task $N (attempt $attempt) — one retry with format reminder"
+          RETRY="PREVIOUS ATTEMPT FAILED: your output had no parsable file block. Emit one fenced block per file in EXACTLY this form: \`\`\`<lang> filename=<path> then complete file contents, then \`\`\`. Do not use \`\`\`<lang>=<path>."
+          continue
+        fi
         say "HALT: NIM call/apply failed on task $N (see driver/logs/nim-$N.err)"
         exit 1
       fi
-      grep -q "ACCEPT: PASS" "driver/logs/nim-$N.txt" || { say "HALT: task $N NIM output lacks ACCEPT: PASS"; exit 1; }
+      if ! grep -q "ACCEPT: PASS" "driver/logs/nim-$N.txt"; then
+        if [ "$attempt" -lt "$ATTEMPTS" ]; then
+          say "NIM output lacks ACCEPT: PASS task $N (attempt $attempt) — one retry"
+          RETRY="PREVIOUS ATTEMPT FAILED: you did not end with exactly ACCEPT: PASS. Do the task and end your output with exactly ACCEPT: PASS on its own line."
+          continue
+        fi
+        say "HALT: task $N NIM output lacks ACCEPT: PASS"
+        exit 1
+      fi
     fi
     if bash driver/checks.sh "$N" > "driver/logs/check-$N.log" 2>&1; then
       say "checks PASS task $N (mode=$MODE attempt=$attempt)"

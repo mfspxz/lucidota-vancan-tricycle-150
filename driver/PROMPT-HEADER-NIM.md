@@ -59,7 +59,9 @@ do not add features.
 
 ## Output format (exact — a script parses this, nothing else is read)
 
-- One fenced block per file, with the path in the fence header:
+- One fenced block per file, with the path in the fence header.
+  Use EXACTLY this form, with the word `filename=` and a space after the
+  language — never ` ```markdown=path ` and never a bare path:
   ```rust filename=vancan/payout/payout.rs
   ...COMPLETE new file content, not a diff, not a snippet...
   ```
