@@ -3,8 +3,8 @@
 **Status:** Open
 **Incident ID:** SF-INC-001
 **Deleter:** UNKNOWN
-**Losses:** 4 files/directories
-**Ledger Status:** No ledger entry names any actor.
+**Losses:** 2 losses
+**Ledger Status:** No ledger entry names anyone.
 
 ## Description
 An unauthorized deletion event occurred where assets were removed from the shared-target root without corresponding entries in the `DELETE_LEDGER.jsonl`. 
@@ -20,7 +20,7 @@ The driver has ZERO freeing logic implemented. This is verified by the following
 `grep -R "rm -rf\|free" driver/` = 0 freeing calls.
 
 ## Impact
-- 4 losses identified.
+- 2 losses identified.
 - Provenance chain broken for affected assets.
 
 ## Recovery Action
