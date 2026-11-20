@@ -511,3 +511,11 @@ ledger RESTORE entry: yes
 ```
 RESULT: PASS
 
+## Task 075 — auditd test (auditd unavailable)
+```text
+auditctl: NOT INSTALLED
+auditd status: not running / unavailable in this VM
+ausearch cannot run — test BLOCKED, not faked.
+```
+RESULT: BLOCKED
+
