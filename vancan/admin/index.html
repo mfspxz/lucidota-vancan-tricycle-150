@@ -2,71 +2,77 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>VanCan Admin - Simulation</title>
+    <title>VanCan Admin - Lot Management</title>
     <style>
-        body { font-family: sans-serif; margin: 20px; }
-        table { border-collapse: collapse; width: 100%; }
-        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
-        .sim-label { color: #666; font-style: italic; font-size: 0.8em; }
-        .action-btn { cursor: pointer; }
+        body { font-family: sans-serif; padding: 20px; }
+        .lot-card { border: 1px solid #ccc; padding: 10px; margin-bottom: 10px; border-radius: 4px; }
+        .correction-form { margin-top: 10px; padding: 10px; background: #f9f9f9; border: 1px solid #ddd; }
+        .error { color: red; }
     </style>
 </head>
 <body>
-    <h1>VanCan Admin Dashboard <span class="sim-label">(SIMULATED)</span></h1>
-    
-    <h2>Active Lots</h2>
-    <table id="lotsTable">
-        <thead>
-            <tr>
-                <th>Lot ID</th>
-                <th>Canner</th>
-                <th>Driver</th>
-                <th>Status</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            <!-- Simulated Data -->
-            <tr>
-                <td>LOT-001</td>
-                <td>Canner_A</td>
-                <td>Driver_X</td>
-                <td>ASSIGNED</td>
-                <td>
-                    <button class="action-btn" onclick="openReassign('LOT-001')">Reassign</button>
-                </td>
-            </tr>
-        </tbody>
-    </table>
-
-    <div id="reassignModal" style="display:none; border: 1px solid #000; padding: 20px; position: fixed; top: 20%; left: 30%; background: white;">
-        <h3>Reassign Lot <span id="modalLotId"></span></h3>
-        <label>New Driver: <input type="text" id="newDriver"></label><br><br>
-        <label>Reason: <input type="text" id="reassignReason"></label><br><br>
-        <button onclick="submitReassign()">Confirm Reassign</button>
-        <button onclick="document.getElementById('reassignModal').style.display='none'">Cancel</button>
-    </div>
+    <h1>VanCan Admin - Lot Correction</h1>
+    <div id="lot-list">Loading lots...</div>
 
     <script>
-        function openReassign(lotId) {
-            document.getElementById('modalLotId').innerText = lotId;
-            document.getElementById('reassignModal').style.display = 'block';
+        // Simulation data
+        const mockLots = [
+            { id: "LOT-001", bag_count: 10, status: "collected", is_simulated: true },
+            { id: "LOT-002", bag_count: 5, status: "pending", is_simulated: true }
+        ];
+
+        function renderLots() {
+            const container = document.getElementById('lot-list');
+            container.innerHTML = '';
+            mockLots.forEach(lot => {
+                const div = document.createElement('div');
+                div.className = 'lot-card';
+                div.innerHTML = `
+                    <strong>Lot ID: ${lot.id}</strong> | 
+                    Current Count: <span id="count-${lot.id}">${lot.bag_count}</span> bags | 
+                    Status: ${lot.status} (SIMULATED)
+                    <div class="correction-form">
+                        <label>Correct Count: </label>
+                        <input type="number" id="input-${lot.id}" placeholder="New count">
+                        <label> Reason: </label>
+                        <input type="text" id="reason-${lot.id}" placeholder="e.g. Miscount at depot">
+                        <button onclick="submitCorrection('${lot.id}')">Correct Count</button>
+                    </div>
+                    <div id="log-${lot.id}" style="font-size: 0.8em; color: #666; margin-top: 5px;"></div>
+                `;
+                container.appendChild(div);
+            });
         }
 
-        function submitReassign() {
-            const lotId = document.getElementById('modalLotId').innerText;
-            const driver = document.getElementById('newDriver').value;
-            const reason = document.getElementById('reassignReason').value;
-            
-            if(!driver || !reason) {
-                alert("Driver and Reason are required for audit log.");
+        function submitCorrection(lotId) {
+            const oldVal = parseInt(document.getElementById(`count-${lotId}`).innerText);
+            const newVal = parseInt(document.getElementById(`input-${lotId}`).value);
+            const reason = document.getElementById(`reason-${lotId}`).value;
+            const logDiv = document.getElementById(`log-${lotId}`);
+
+            if (isNaN(newVal)) {
+                alert("Please enter a valid number");
+                return;
+            }
+            if (!reason || reason.trim() === "") {
+                alert("Reason is required for audit log");
                 return;
             }
 
-            console.log(`SIMULATED: Reassigning ${lotId} to ${driver}. Reason: ${reason}`);
-            alert(`SIMULATED: Lot ${lotId} reassigned to ${driver}. Reason logged.`);
-            document.getElementById('reassignModal').style.display = 'none';
+            // SIMULATED action
+            const timestamp = new Date().toISOString();
+            const logEntry = `[SIMULATED] ${timestamp}: Updated ${lotId} from ${oldVal} to ${newVal}. Reason: ${reason}`;
+            
+            console.log(logEntry);
+            logDiv.innerText = logEntry;
+            document.getElementById(`count-${lotId}`).innerText = newVal;
+            
+            // Clear inputs
+            document.getElementById(`input-${lotId}`).value = '';
+            document.getElementById(`reason-${lotId}`).value = '';
         }
+
+        renderLots();
     </script>
 </body>
 </html>
