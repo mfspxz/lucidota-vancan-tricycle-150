@@ -1,24 +1,57 @@
 # VanCan Simulation
 
-VanCan is a simulation of a can-collection and payout system. 
-Current status: SIMULATION ONLY. No real pickups, no real depot trips.
+VanCan is a system for managing the collection of beverage containers. 
+**Current Status: SIMULATION ONLY.** 
+No real-world pickups, depot trips, or financial transactions are permitted. All actions are simulated (`is_simulated=true`).
 
-## Local Development Setup
+## How to do a SIMULATED Dogfood Run
 
-To run the VanCan simulation locally on a clean clone, execute these three commands from the programme repo root:
+A "dogfood run" is a complete end-to-end walk-through of the system using simulated data to verify the state machine and payout logic.
 
-1. **Build the core logic:**
-   `cargo build -p vancan`
+### 1. Setup
+- Ensure the environment is set to `REAL_PAYOUTS=false`.
+- Use the simulation UI pages located in `vancan/canner/`, `vancan/driver/`, and `vancan/admin/`.
 
-2. **Initialize the simulated database:**
-   `mkdir -p vancan/data && touch vancan/data/sim_state.json`
+### 2. The Simulation Workflow
+1. **Canner Request**: A simulated canner creates a pickup request.
+2. **Dispatch**: An admin assigns the request to a driver.
+3. **Pickup**: The driver marks the lot as "Picked Up" (SIMULATED).
+4. **Depot Trip**: The driver marks the lot as "Dropped at Depot" (SIMULATED).
+5. **Payout**: The system calculates the split based on the redeemed deposit.
 
-3. **Launch the UI:**
-   `python3 -m http.server 8080 --directory vancan`
-   (Then navigate to `http://localhost:8080/canner/index.html` in your browser)
+### 3. Payout Verification
+All payouts must follow the `VANCAN_SPLIT` configuration:
+- **Canner**: 69%
+- **Driver**: 21%
+- **VanCan**: 10%
 
-## Architecture Notes
-- **Money Math:** All payouts are handled by the Rust `vancan::payout` module using integer cents.
-- **Split:** 69% Canner, 21% Driver, 10% VanCan.
-- **Simulation:** All actions are marked `is_simulated=true`.
-- **UI:** Static HTML/JS. No build step.
+Money is handled in integer cents only. No floats.
+Example: For a 1000c redemption:
+- Canner: 690c
+- Driver: 210c
+- VanCan: 100c
+
+### 4. Logging the Run
+Every dogfood run must be documented in the `DOGFOOD_LOG.md` file. 
+
+**Log Format:**
+```text
+## Run [Date] - [Run ID]
+- **Scenario**: [e.g., Single lot pickup, multi-lot route]
+- **Canner ID**: [ID]
+- **Driver ID**: [ID]
+- **Lot ID**: [ID]
+- **Redeemed Amount**: [Cents]
+- **Payouts**:
+    - Canner: [Cents] (Expected: 69%)
+    - Driver: [Cents] (Expected: 21%)
+    - VanCan: [Cents] (Expected: 10%)
+- **Result**: [PASS/FAIL]
+- **Notes**: [Any discrepancies or UI bugs]
+```
+
+## Project Layout
+- `vancan/dispatch/`: State machine and routing logic.
+- `vancan/payout/`: Payout calculation logic.
+- `vancan/dispatch/oracle_gates.rs`: Deterministic pure functions for validation.
+- `vancan/canner/`, `vancan/driver/`, `vancan/admin/`: Static HTML/JS UI.
