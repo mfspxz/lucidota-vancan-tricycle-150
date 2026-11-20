@@ -2,46 +2,57 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VanCan Driver - Simulation</title>
+    <title>VanCan Driver - Delivery</title>
     <style>
-        body { font-family: sans-serif; margin: 20px; background: #f0f0f0; }
-        .card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); max-width: 500px; }
-        .status { font-weight: bold; color: #666; }
-        .btn-pickup { 
-            background: #007bff; 
-            color: white; 
-            border: none; 
-            padding: 10px 20px; 
-            border-radius: 4px; 
-            cursor: pointer; 
-            font-size: 16px; 
-        }
-        .btn-pickup:disabled { background: #ccc; }
-        .sim-label { font-size: 12px; color: #d9534f; display: block; margin-top: 5px; }
+        body { font-family: sans-serif; padding: 20px; line-height: 1.6; }
+        .card { border: 1px solid #ccc; padding: 15px; border-radius: 8px; max-width: 400px; }
+        .status { font-weight: bold; color: #555; }
+        .input-group { margin: 15px 0; }
+        label { display: block; margin-bottom: 5px; }
+        input { width: 100%; padding: 8px; box-sizing: border-box; }
+        button { padding: 10px 20px; cursor: pointer; }
+        button:disabled { cursor: not-allowed; opacity: 0.5; }
+        .sim-label { color: blue; font-size: 0.8em; font-weight: bold; }
     </style>
 </head>
 <body>
     <h1>Driver Dashboard</h1>
-    <div id="assignment-card" class="card">
-        <h3>Current Assignment</h3>
-        <p>Lot ID: <span id="lot-id">#12345</span></p>
-        <p>Status: <span id="lot-status" class="status">ASSIGNED</span></p>
+    <div class="card">
+        <h2>Current Lot <span class="sim-label">(SIMULATED)</span></h2>
+        <p>Status: <span id="lot-status" class="status">AWAITING_RECEIPT</span></p>
         
-        <button id="pickup-btn" class="btn-pickup">Mark PICKED_UP</button>
-        <span class="sim-label">SIMULATED ACTION</span>
+        <div class="input-group">
+            <label for="receipt-id">Depot Receipt ID:</label>
+            <input type="text" id="receipt-id" placeholder="Enter receipt number..." oninput="validateReceipt()">
+        </div>
+
+        <button id="btn-delivered" disabled onclick="markDelivered()">
+            MARK DELIVERED_TO_DEPOT
+        </button>
     </div>
 
     <script>
-        const pickupBtn = document.getElementById('pickup-btn');
-        const statusText = document.getElementById('lot-status');
+        function validateReceipt() {
+            const receiptInput = document.getElementById('receipt-id');
+            const btn = document.getElementById('btn-delivered');
+            
+            // Button is enabled only if receipt input is not empty
+            btn.disabled = (receiptInput.value.trim() === "");
+        }
 
-        pickupBtn.addEventListener('click', () => {
-            // Simulation: update UI immediately to reflect state transition
-            statusText.innerText = 'PICKED_UP';
-            pickupBtn.disabled = true;
-            console.log('SIMULATED: Lot marked as PICKED_UP');
-        });
+        function markDelivered() {
+            const statusEl = document.getElementById('lot-status');
+            const receiptId = document.getElementById('receipt-id').value;
+            
+            // SIMULATED action
+            console.log(`SIMULATED: Marking lot as DELIVERED_TO_DEPOT with receipt ${receiptId}`);
+            statusEl.innerText = "DELIVERED_TO_DEPOT";
+            
+            // Disable inputs after submission
+            document.getElementById('receipt-id').disabled = true;
+            document.getElementById('btn-delivered').disabled = true;
+            alert("SIMULATED: Lot marked as DELIVERED_TO_DEPOT");
+        }
     </script>
 </body>
 </html>
