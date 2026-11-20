@@ -253,3 +253,27 @@ exit=1
 ```
 RESULT: DENY
 
+## Task 056 — dry-run DENY /home/hatch/workspace/organelle/factory/shared-target/fed-tools
+```text
+ALLOW: Path is in the signed spare list.
+exit=0
+```
+RESULT: FAIL
+
+## Task 056 (retry) — dry-run DENY /home/hatch/workspace/organelle/factory/shared-target/fed-tools
+```text
+ALLOW: Path is in the signed spare list.
+exit=0
+```
+RESULT: FAIL
+
+## Task 056 (retry) — dry-run DENY /home/hatch/workspace/organelle/factory/shared-target/fed-tools
+```text
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/home/hatch/workspace/organelle/factory/shared-target/fed-tools 316M       9999            NEVER           NEVER                          YES       
+DENY: Path(s) overlap spare entries: /home/hatch/workspace/organelle/factory/shared-target/fed-tools
+exit=1
+```
+RESULT: DENY
+
