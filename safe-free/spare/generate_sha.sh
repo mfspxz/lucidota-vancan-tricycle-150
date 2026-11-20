@@ -1,13 +1,15 @@
 #!/bin/bash
 set -euo pipefail
 
-# The driver provides the shared-target root via environment or default
+# generate_sha.sh [file] — sha256sum <file> > <file>.sha256
+# Default file: the live spare list at the shared-target root.
+# The file argument is honoured (the run-test calls it with a temp file).
 TARGET_ROOT="${SAFE_FREE_TARGET_ROOT:-/home/hatch/workspace/organelle/factory/shared-target}"
-SPARE_LIST="${TARGET_ROOT}/SPARE_LIST.json"
+FILE="${1:-${TARGET_ROOT}/SPARE_LIST.json}"
 
-if [[ ! -f "$SPARE_LIST" ]]; then
-    echo "Error: SPARE_LIST.json not found at $SPARE_LIST" >&2
+if [[ ! -f "$FILE" ]]; then
+    echo "Error: file not found: $FILE" >&2
     exit 1
 fi
 
-sha256sum "$SPARE_LIST" > "${SPARE_LIST}.sha256"
+sha256sum "$FILE" > "${FILE}.sha256"

@@ -173,3 +173,14 @@ exit=1
 ```
 RESULT: DENY
 
+## Task 033 (retry) — tampered file fails sha verify
+```text
+Error: SPARE_LIST.json not found at /home/hatch/workspace/organelle/factory/shared-target/SPARE_LIST.json
+Usage: safe-free/spare/verify_sha.sh <json-file> <sha256-file>
+exit=1
+/home/hatch/workspace/vancan-tricycle-150/driver/logs/test-tmp/sha-test.txt: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+exit=1
+```
+RESULT: DENY
+
