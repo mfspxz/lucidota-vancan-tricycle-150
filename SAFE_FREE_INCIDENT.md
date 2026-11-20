@@ -32,3 +32,6 @@ Prime suspect = freeing window, but record may be incomplete. OBSERVABILITY GAP,
 
 ## Protection Status
 Signed spare list at shared-target root protects live bench + remediator + mongo-atlas + OQ-1. SHA + signature verified.
+
+## Driver Repo Mirroring Note
+Spare-list mirror into driver repo WAITS on write window deliberately — uncommitted file would trip dirty-tree halt. Do NOT break halt.
