@@ -82,6 +82,31 @@ canonicalize_path() {
     echo "$resolved"
 }
 
+# Spare check: does the canonicalized path overlap a spare-listed entry?
+# Overlap = path == entry, path inside entry, or entry inside path.
+# Prints the matching entry path on stdout; exit 0 = overlap (DENY),
+# exit 1 = no overlap. Reads LIST_JSON directly (the caller verifies
+# the list's signature first — see the --quarantine flow below).
+spare_check() {
+    local target="${1:?path required}"
+    python3 - "$LIST_JSON" "$target" <<'PYEOF'
+import json, sys
+lst, target = sys.argv[1], sys.argv[2]
+try:
+    data = json.load(open(lst))
+except Exception:
+    sys.exit(1)
+for e in data.get("entries", []):
+    ep = e.get("path", "")
+    if not ep:
+        continue
+    if target == ep or target.startswith(ep + "/") or ep.startswith(target + "/"):
+        print(ep)
+        sys.exit(0)
+sys.exit(1)
+PYEOF
+}
+
 # Verify the spare list. Prints the verifier's ALLOW/DENY. Returns 0/1.
 verify_spare() {
     if [[ ! -f "${LIST_JSON}" ]]; then
@@ -173,13 +198,27 @@ case "$COMMAND" in
         fi
         ;;
     --quarantine)
-        # Canonicalize first; the move itself comes in tasks 041+.
+        # Spec B order: verify spare list, canonicalize, root check,
+        # spare-overlap check. The move itself comes in tasks 042+.
+        if ! verify_spare > /dev/null 2>&1; then
+            echo "DENY: Spare list verification failed."
+            exit 1
+        fi
         TARGET_PATH="$(canonicalize_path "${1:?path required}")" || exit 1
         if [[ "$TARGET_PATH" == "$SHARED_TARGET" ]]; then
             echo "DENY: Cannot quarantine the shared-target root" >&2
             exit 1
         fi
-        echo "Quarantine logic not implemented in this task (canonicalized: $TARGET_PATH)."
+        MATCHED=""
+        MATCHED="$(spare_check "$TARGET_PATH" 2>/dev/null)" || true
+        if [[ -n "$MATCHED" ]]; then
+            echo "DENY: Path overlaps spare entry $MATCHED" >&2
+            if [[ -f "${REPO_ROOT}/safe-free/ledger/append_ledger.py" ]]; then
+                python3 "${REPO_ROOT}/safe-free/ledger/append_ledger.py" "$LEDGER_FILE" SPARE_DENY "$TARGET_PATH" --reason "Overlaps spare entry $MATCHED" || true
+            fi
+            exit 1
+        fi
+        echo "Quarantine logic not implemented in this task (canonicalized: $TARGET_PATH, spare check passed)."
         ;;
     --hard-delete)
         # Canonicalize first; the guarded delete comes in task 049.
