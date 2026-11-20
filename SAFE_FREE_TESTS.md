@@ -67,3 +67,101 @@ exit=1
 ```
 RESULT: DENY
 
+## Task 029 — missing rebuild_cost_min
+```text
+DENY: validation failed: 'rebuild_cost_min' is a required property
+
+Failed validating 'required' in schema['properties']['entries']['items']:
+    {'additionalProperties': False,
+     'if': {'properties': {'rebuild_cost_class': {'const': 'NEVER'}}},
+     'properties': {'kind': {'description': 'Type of artifact. ONLY these '
+                                            'values: build_output, '
+                                            'rebuild_path, live_bench, '
+                                            'bench, source. No other kind.',
+                             'enum': ['build_output',
+                                      'rebuild_path',
+                                      'live_bench',
+                                      'bench',
+                                      'source'],
+                             'type': 'string'},
+                    'notes': {'description': 'Additional context or '
+                                             'justification for '
+                                             'protection.',
+                              'type': 'string'},
+                    'output_hash': {'description': 'SHA-256 hash of the '
+                                                   'expected output '
+                                                   'artifact.',
+                                    'type': 'string'},
+                    'owner': {'description': 'The user or system '
+                                             'responsible for the '
+                                             'artifact.',
+                              'type': 'string'},
+                    'path': {'description': 'Absolute path to the '
+                                            'protected file or directory.',
+                             'type': 'string'},
+                    'protection': {'description': 'Protection level: '
+                                                  'NEVER_FREE (cannot be '
+                                                  'moved to quarantine) or '
+                                                  'QUARANTINE_ONLY (can be '
+                                                  'quarantined but not '
+                                                  'hard-deleted). No FREE '
+                                                  'value exists in v2.',
+                                   'enum': ['NEVER_FREE',
+                                            'QUARANTINE_ONLY'],
+                                   'type': 'string'},
+                    'rebuild_cmd': {'description': 'The exact '
+                                                   'copy-paste-runnable '
+                                                   'rebuild command, or '
+                                                   'NEVER. No prose.',
+                                    'type': 'string'},
+                    'rebuild_cost_class': {'description': 'Rebuild cost '
+                                                          'class: LOW (0-9 '
+                                                          'min), HIGH (10+ '
+                                                          'min), NEVER '
+                                                          '(9999). Class '
+                                                          'NEVER implies '
+                                                          'cost 9999.',
+                                           'enum': ['LOW', 'HIGH', 'NEVER'],
+                                           'type': 'string'},
+                    'rebuild_cost_min': {'description': 'Measured rebuild '
+                                                        'time in MINUTES '
+                                                        '(integer), or '
+                                                        '9999 for NEVER. '
+                                                        'Missing = DENY. '
+                                                        'Must be 9999 if '
+                                                        'rebuild_cost_class '
+                                                        'is NEVER.',
+                                         'minimum': 0,
+                                         'type': 'integer'},
+                    'rebuild_inputs_hash': {'description': 'SHA-256 hash '
+                                                           'of all inputs '
+                                                           'used for the '
+                                                           'rebuild.',
+                                            'type': 'string'}},
+     'required': ['path',
+                  'kind',
+                  'protection',
+                  'rebuild_cost_min',
+                  'rebuild_cost_class',
+                  'rebuild_cmd',
+                  'rebuild_inputs_hash',
+                  'output_hash',
+                  'owner',
+                  'notes'],
+     'then': {'properties': {'rebuild_cost_min': {'const': 9999}}},
+     'type': 'object'}
+
+On instance['entries'][0]:
+    {'kind': 'build_output',
+     'notes': 'Live bench dependency. Do not free.',
+     'output_hash': 'UNKNOWN',
+     'owner': 'remediator',
+     'path': '/home/hatch/workspace/organelle/factory/shared-target/remediator-build',
+     'protection': 'NEVER_FREE',
+     'rebuild_cmd': 'NEVER',
+     'rebuild_cost_class': 'NEVER',
+     'rebuild_inputs_hash': 'UNKNOWN'}
+exit=1
+```
+RESULT: DENY
+
