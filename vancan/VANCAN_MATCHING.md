@@ -2,6 +2,12 @@
 
 This document defines the deterministic logic for matching a pickup lot to a driver. Matching is a pure function; it does not use AI, heuristics, or random selection.
 
+## V1 Strict Constraints
+- **No ML:** No Machine Learning. No predictive models or "smart" matching.
+- **No Surge Pricing:** No dynamic pricing or incentive-based matching.
+- **No Batching:** In v1, one lot is matched to one driver. No grouping of multiple lots into a single route.
+- **Dumb + Strict:** Logic must be deterministic and transparent.
+
 ## Matching Priority (The Order of Precedence)
 
 When multiple drivers are available for a pending lot, the system selects the driver based on the following criteria, evaluated in strict order:
