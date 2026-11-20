@@ -584,3 +584,10 @@ exit=0
 ```
 RESULT: PASS
 
+## Task 081 — tampered ledger detected
+```text
+FAIL at 2: Hash mismatch. Content has been tampered with.
+exit=1
+```
+RESULT: FAIL
+
