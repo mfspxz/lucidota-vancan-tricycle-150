@@ -29,3 +29,6 @@ The driver has ZERO freeing logic implemented. This is verified by the following
 
 ## Suspect Analysis
 Prime suspect = freeing window, but record may be incomplete. OBSERVABILITY GAP, not convicted.
+
+## Protection Status
+Signed spare list at shared-target root protects live bench + remediator + mongo-atlas + OQ-1. SHA + signature verified.
