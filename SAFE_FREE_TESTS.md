@@ -11,3 +11,21 @@ verdict: DENY (FREE rejected)
 ```
 RESULT: DENY
 
+## Task 015 — class NEVER implies cost 9999
+```text
+schema rule check: class NEVER must imply rebuild_cost_min 9999
+9999 mentions: 1
+conditional present: yes
+NEVER class present: yes
+```
+RESULT: DENY
+
+## Task 015 (retry) — class NEVER implies cost 9999
+```text
+schema rule check: class NEVER must imply rebuild_cost_min 9999
+9999 mentions: 2
+conditional present: yes
+NEVER class present: yes
+```
+RESULT: DENY
+
