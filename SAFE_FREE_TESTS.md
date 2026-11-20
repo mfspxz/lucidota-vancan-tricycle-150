@@ -277,3 +277,162 @@ exit=1
 ```
 RESULT: DENY
 
+## Task 057 — quarantine dummy works
+```text
+hash before: 93d894c015725dfb02f6171724d71913dadbf75f9baf82f0adb6f4928d7e8b0a
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+DENY: Run snapshot.sh first (no snapshots directory)
+quarantine exit=1
+source still exists: YES (BAD)
+quarantine dir: none
+ledger QUARANTINE entry: no
+```
+RESULT: FAIL
+
+## Task 057 (retry) — quarantine dummy works
+```text
+hash before: 93d894c015725dfb02f6171724d71913dadbf75f9baf82f0adb6f4928d7e8b0a
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+DENY: Run snapshot.sh first (no snapshots directory)
+quarantine exit=1
+source still exists: YES (BAD)
+quarantine dir: none
+ledger QUARANTINE entry: no
+hash before: 93d894c015725dfb02f6171724d71913dadbf75f9baf82f0adb6f4928d7e8b0a
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+DENY: Run snapshot.sh first (no snapshots directory)
+quarantine exit=1
+source still exists: YES (BAD)
+quarantine dir: none
+ledger QUARANTINE entry: no
+```
+RESULT: FAIL
+
+## Task 057 (retry) — quarantine dummy works
+```text
+hash before: 93d894c015725dfb02f6171724d71913dadbf75f9baf82f0adb6f4928d7e8b0a
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+DENY: Run snapshot.sh first (no snapshots directory)
+quarantine exit=1
+source still exists: YES (BAD)
+quarantine dir: none
+ledger QUARANTINE entry: no
+hash before: 93d894c015725dfb02f6171724d71913dadbf75f9baf82f0adb6f4928d7e8b0a
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+DENY: Run snapshot.sh first (no snapshots directory)
+quarantine exit=1
+source still exists: YES (BAD)
+quarantine dir: none
+ledger QUARANTINE entry: no
+hash before: 93d894c015725dfb02f6171724d71913dadbf75f9baf82f0adb6f4928d7e8b0a
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+DENY: /tmp/safe-free-test-001 (tmpfs) and /home/hatch/workspace/quarantine (/dev/mapper/rv) are on different filesystems — mv would not be atomic
+quarantine exit=1
+source still exists: YES (BAD)
+quarantine dir: none
+ledger QUARANTINE entry: no
+```
+RESULT: FAIL
+
+## Task 057 (retry) — quarantine dummy works
+```text
+hash before: 93d894c015725dfb02f6171724d71913dadbf75f9baf82f0adb6f4928d7e8b0a
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+DENY: Run snapshot.sh first (no snapshots directory)
+quarantine exit=1
+source still exists: YES (BAD)
+quarantine dir: none
+ledger QUARANTINE entry: no
+hash before: 93d894c015725dfb02f6171724d71913dadbf75f9baf82f0adb6f4928d7e8b0a
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+DENY: Run snapshot.sh first (no snapshots directory)
+quarantine exit=1
+source still exists: YES (BAD)
+quarantine dir: none
+ledger QUARANTINE entry: no
+hash before: 93d894c015725dfb02f6171724d71913dadbf75f9baf82f0adb6f4928d7e8b0a
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+DENY: /tmp/safe-free-test-001 (tmpfs) and /home/hatch/workspace/quarantine (/dev/mapper/rv) are on different filesystems — mv would not be atomic
+quarantine exit=1
+source still exists: YES (BAD)
+quarantine dir: none
+ledger QUARANTINE entry: no
+hash before: 93d894c015725dfb02f6171724d71913dadbf75f9baf82f0adb6f4928d7e8b0a
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-001                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+DENY: /tmp/safe-free-test-001 (tmpfs) and /home/hatch/workspace/quarantine (/dev/mapper/rv) are on different filesystems — mv would not be atomic
+quarantine exit=1
+source still exists: YES (BAD)
+quarantine dir: none
+ledger QUARANTINE entry: no
+```
+RESULT: FAIL
+
+## Task 057 (retry) — quarantine dummy works
+```text
+hash before: 93d894c015725dfb02f6171724d71913dadbf75f9baf82f0adb6f4928d7e8b0a
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/home/hatch/workspace/vancan-tricycle-150/driver/logs/test-tmp/safe-free-test-001 4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/home/hatch/workspace/vancan-tricycle-150/driver/logs/test-tmp/safe-free-test-001 4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+ledger seq 1
+SUCCESS: /home/hatch/workspace/vancan-tricycle-150/driver/logs/test-tmp/safe-free-test-001 moved to /home/hatch/workspace/quarantine/20261120_161418_safe-free-test-001_2457fd46 (quarantine_id: 20261120_161418_safe-free-test-001_2457fd46)
+quarantine exit=0
+source still exists: no
+quarantine dir: /home/hatch/workspace/quarantine/20261120_161418_safe-free-test-001_2457fd46
+hash after: 93d894c015725dfb02f6171724d71913dadbf75f9baf82f0adb6f4928d7e8b0a
+ledger QUARANTINE entry: yes
+```
+RESULT: PASS
+

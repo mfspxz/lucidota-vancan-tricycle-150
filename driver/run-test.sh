@@ -142,7 +142,24 @@ PYEOF
     grep -qi "DENY\|SPARE_DENY" "$OUT" && append_result "dry-run DENY $P" "DENY" "$OUT" || append_result "dry-run DENY $P" "FAIL" "$OUT";;
   057)
     OUT="$TDIR/057.txt"
-    D=/tmp/safe-free-test-001
+    : > "$OUT"
+    # Dummy lives in $TDIR (same filesystem as ~/workspace/quarantine),
+    # NOT /tmp as the task text says: /tmp is tmpfs and the wrapper's
+    # 045 same-filesystem gate correctly refuses a cross-fs quarantine
+    # (mv would be a non-atomic copy). The task's intent — non-spare
+    # dir moves to quarantine + ledger + source gone — is preserved;
+    # only the dummy's location changes. Documented in
+    # safe-free/tests/test-quarantine-dummy.md.
+    D="$TDIR/safe-free-test-001"
+    # Snapshot precondition (task 057 fix): the wrapper's snapshot_check
+    # DENYs --quarantine with no safe-free-* snapshot dir <24h old, and
+    # snapshot.sh doesn't exist until task 096. Create a fresh fixture
+    # snapshot dir (name + mtime are what the gate checks); remove it
+    # after the quarantine so no fake snapshot lingers.
+    SNAPFIX=~/workspace/snapshots/safe-free-$(date +%Y%m%d_%H%M%S)-test-057
+    # Verify the mkdir took: this box's flaky write layer can return
+    # exit 0 while silently failing to create the directory.
+    for _try in 1 2 3; do mkdir -p "$SNAPFIX" 2>/dev/null; [[ -d "$SNAPFIX" ]] && break; sleep 2; done
     rm -rf "$D" 2>/dev/null; mkdir -p "$D"; echo "quarantine-test" > "$D/proof.txt"
     H0=$(sha256sum "$D/proof.txt" | cut -d' ' -f1)
     { echo "hash before: $H0";
@@ -152,6 +169,7 @@ PYEOF
       Q=$(ls -dt "$QUAR"/*safe-free-test-001* 2>/dev/null | head -1); echo "quarantine dir: ${Q:-none}";
       [ -n "$Q" ] && [ -f "$Q/proof.txt" ] && echo "hash after: $(sha256sum "$Q/proof.txt" | cut -d' ' -f1)";
       grep -q "QUARANTINE" "$SHARED/DELETE_LEDGER.jsonl" 2>/dev/null && echo "ledger QUARANTINE entry: yes" || echo "ledger QUARANTINE entry: no"; } >> "$OUT" 2>&1
+    rm -rf "$SNAPFIX" 2>/dev/null
     if grep -q "source still exists: no" "$OUT" && grep -q "hash after: $H0" "$OUT" && grep -q "ledger QUARANTINE entry: yes" "$OUT"; then append_result "quarantine dummy works" "PASS" "$OUT"; else append_result "quarantine dummy works" "FAIL" "$OUT"; fi;;
   058)
     OUT="$TDIR/058.txt"
@@ -257,9 +275,18 @@ print('tampered seq line 2')"
     fi;;
   087)
     OUT="$TDIR/087.txt"
-    D=/tmp/safe-free-test-087
+    : > "$OUT"
+    # Same-filesystem dummy (same reason as 057): /tmp is tmpfs, the
+    # wrapper's 045 gate refuses cross-fs quarantine.
+    D="$TDIR/safe-free-test-087"
+    # Same snapshot precondition as 057 (fixed in task 057): the
+    # wrapper DENYs --quarantine with no fresh snapshot dir.
+    SNAPFIX=~/workspace/snapshots/safe-free-$(date +%Y%m%d_%H%M%S)-test-087
+    # Verify the mkdir took (flaky write layer can exit 0 silently).
+    for _try in 1 2 3; do mkdir -p "$SNAPFIX" 2>/dev/null; [[ -d "$SNAPFIX" ]] && break; sleep 2; done
     rm -rf "$D" 2>/dev/null; mkdir -p "$D"; echo x > "$D/proof.txt"
     bash safe-free/wrapper/safe-free --quarantine --confirm "$D" >> "$OUT" 2>&1
+    rm -rf "$SNAPFIX" 2>/dev/null
     grep -q "QUARANTINE" "$SHARED/DELETE_LEDGER.jsonl" && grep -q "safe-free-test-087" "$SHARED/DELETE_LEDGER.jsonl" && append_result "quarantine writes ledger" "PASS" "$OUT" || append_result "quarantine writes ledger" "FAIL" "$OUT";;
   088)
     OUT="$TDIR/088.txt"
