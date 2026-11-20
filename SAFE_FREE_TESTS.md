@@ -631,3 +631,12 @@ ledger seq 8
 ```
 RESULT: PASS
 
+## Task 089 — snapshot writes ledger
+```text
+ledger seq 9
+/home/hatch/workspace/snapshots/test-089
+cp-a
+snapshot exit=0
+```
+RESULT: PASS
+
