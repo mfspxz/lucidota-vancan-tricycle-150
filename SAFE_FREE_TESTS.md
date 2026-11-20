@@ -640,3 +640,10 @@ snapshot exit=0
 ```
 RESULT: PASS
 
+## Task 090 — provenance writes ledger
+```text
+ledger seq 10
+record exit=0
+```
+RESULT: PASS
+
