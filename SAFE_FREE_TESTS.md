@@ -43,3 +43,10 @@ exit=1
 ```
 RESULT: DENY
 
+## Task 027 — wrong signature
+```text
+DENY: signature verification failed: 
+exit=1
+```
+RESULT: DENY
+
