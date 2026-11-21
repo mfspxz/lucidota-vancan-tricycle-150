@@ -690,4 +690,54 @@ mod tests {
         assert_eq!(route.car_eta_min, 0.0);
         assert_eq!(route.eta_min, 0.0);
     }
+
+    #[test]
+    fn test_deterministic_same_inputs_same_route() {
+        // Same origin/destination/load/battery = same route, same ETA.
+        // route_tricycle is a pure function: no time, no randomness,
+        // no I/O, so identical inputs must yield an identical Route.
+        let first = route_tricycle(
+            (49.28, -123.12),
+            (49.30, -123.10),
+            50,
+            80,
+            &test_policy(),
+            &ctx(false, 2.0, false),
+        );
+        let second = route_tricycle(
+            (49.28, -123.12),
+            (49.30, -123.10),
+            50,
+            80,
+            &test_policy(),
+            &ctx(false, 2.0, false),
+        );
+        assert_eq!(first, second);
+        assert_eq!(first.eta_min, second.eta_min);
+        assert_eq!(first.distance_km, second.distance_km);
+    }
+
+    #[test]
+    fn test_deterministic_same_inputs_same_denial() {
+        // Determinism holds on the denied path too: same inputs that
+        // deny must deny with the same reason code every time.
+        let first = route_tricycle(
+            (0.0, 0.0),
+            (0.1, 0.1),
+            250,
+            80,
+            &test_policy(),
+            &ctx(false, 0.0, false),
+        );
+        let second = route_tricycle(
+            (0.0, 0.0),
+            (0.1, 0.1),
+            250,
+            80,
+            &test_policy(),
+            &ctx(false, 0.0, false),
+        );
+        assert_eq!(first, second);
+        assert_eq!(first.reason_code, Some("OVERLOAD"));
+    }
 }
