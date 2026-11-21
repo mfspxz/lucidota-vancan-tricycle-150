@@ -903,3 +903,10 @@ exit=1
 ```
 RESULT: PASS
 
+## Task 127 — reproducible dummy build
+```text
+build 1 hash: 5ecb427174a9ccf8bfb9504771c66426e3a4fd27db2eb0604a59240158e1c2eb
+build 2 hash: 5ecb427174a9ccf8bfb9504771c66426e3a4fd27db2eb0604a59240158e1c2eb
+```
+RESULT: PASS
+
