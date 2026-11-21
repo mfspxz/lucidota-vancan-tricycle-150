@@ -1,6 +1,13 @@
 /// Payout logic for VanCan.
 /// Config VANCAN_SPLIT = { canner: 69, driver: 21, vancan: 10 }
 /// All money handled in integer cents. No floats.
+///
+/// Payout ledger (task 052): append-only. No updates or deletes.
+/// A correction is a new entry with a reason — see ledger.rs.
+/// The ledger is the record of what was paid; split_payout is
+/// the computation of what should be paid. Neither rewrites the
+/// other.
+pub mod ledger;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Payout {
