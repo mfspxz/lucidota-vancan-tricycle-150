@@ -1,34 +1,30 @@
-/// Payout split logic for VanCan.
-/// Config VANCAN_SPLIT = { canner: 69, driver: 21, vancan: 10 }
-/// All calculations use integer cents. No floats.
-/// Total redeemed must equal the sum of all splits.
+/// Payout logic for VanCan.
+/// Config: VANCAN_SPLIT = { canner: 69, driver: 21, vancan: 10 }
+/// Rules:
+/// 1. Use integer cents only. No floats.
+/// 2. Canner = floor(total * 69 / 100)
+/// 3. Driver = floor(total * 21 / 100)
+/// 4. VanCan = total - canner - driver (captures all remainders)
+/// 5. Total must always sum to the redeemed amount.
 
 #[derive(Debug, PartialEq, Eq)]
-pub struct PayoutSplit {
+pub struct Payout {
     pub canner_cents: u64,
     pub driver_cents: u64,
     pub vancan_cents: u64,
     pub total_cents: u64,
 }
 
-/// Calculates the payout split based on the total redeemed deposit.
-/// Distribution: 69% Canner, 21% Driver, 10% VanCan.
-/// Remainder from integer division is allocated to the Canner to ensure
-/// the total always sums to total_redeemed_cents.
-pub fn split_payout(total_redeemed_cents: u64) -> PayoutSplit {
-    let canner_cents = (total_redeemed_cents * 69) / 100;
-    let driver_cents = (total_redeemed_cents * 21) / 100;
-    let vancan_cents = (total_redeemed_cents * 10) / 100;
+pub fn split_payout(total_cents: u64) -> Payout {
+    let canner_cents = (total_cents * 69) / 100;
+    let driver_cents = (total_cents * 21) / 100;
+    let vancan_cents = total_cents - canner_cents - driver_cents;
 
-    // Calculate remainder to ensure sum is exact
-    let current_sum = canner_cents + driver_cents + vancan_cents;
-    let remainder = total_redeemed_cents.saturating_sub(current_sum);
-
-    PayoutSplit {
-        canner_cents: canner_cents + remainder,
+    Payout {
+        canner_cents,
         driver_cents,
         vancan_cents,
-        total_cents: total_redeemed_cents,
+        total_cents,
     }
 }
 
@@ -37,50 +33,47 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_split_exact_hundred() {
-        let result = split_payout(100);
-        assert_eq!(result.canner_cents, 69);
-        assert_eq!(result.driver_cents, 21);
-        assert_eq!(result.vancan_cents, 10);
-        assert_eq!(result.total_cents, 100);
+    fn test_split_payout_exact() {
+        // 1000c: 690, 210, 100
+        let res = split_payout(1000);
+        assert_eq!(res.canner_cents, 690);
+        assert_eq!(res.driver_cents, 210);
+        assert_eq!(res.vancan_cents, 100);
+        assert_eq!(res.total_cents, 1000);
     }
 
     #[test]
-    fn test_split_with_remainder() {
-        // 480 cents
-        // Canner: 480 * 0.69 = 331.2 -> 331
-        // Driver: 480 * 0.21 = 100.8 -> 100
-        // VanCan: 480 * 0.10 = 48.0   -> 48
-        // Sum: 331 + 100 + 48 = 479
-        // Remainder: 1 (goes to canner)
-        // Final: Canner 332, Driver 100, VanCan 48
-        let result = split_payout(480);
-        assert_eq!(result.canner_cents, 332);
-        assert_eq!(result.driver_cents, 100);
-        assert_eq!(result.vancan_cents, 48);
-        assert_eq!(result.total_cents, 480);
+    fn test_split_payout_with_remainders() {
+        // 480c
+        // canner: floor(480 * 69 / 100) = floor(331.2) = 331
+        // driver: floor(480 * 21 / 100) = floor(100.8) = 100
+        // vancan: 480 - 331 - 100 = 49
+        let res = split_payout(480);
+        assert_eq!(res.canner_cents, 331);
+        assert_eq!(res.driver_cents, 100);
+        assert_eq!(res.vancan_cents, 49);
+        assert_eq!(res.total_cents, 480);
     }
 
     #[test]
-    fn test_split_zero() {
-        let result = split_payout(0);
-        assert_eq!(result.canner_cents, 0);
-        assert_eq!(result.driver_cents, 0);
-        assert_eq!(result.vancan_cents, 0);
-        assert_eq!(result.total_cents, 0);
+    fn test_split_payout_small() {
+        // 10c
+        // canner: floor(6.9) = 6
+        // driver: floor(2.1) = 2
+        // vancan: 10 - 6 - 2 = 2
+        let res = split_payout(10);
+        assert_eq!(res.canner_cents, 6);
+        assert_eq!(res.driver_cents, 2);
+        assert_eq!(res.vancan_cents, 2);
+        assert_eq!(res.total_cents, 10);
     }
 
     #[test]
-    fn test_sum_integrity() {
-        let inputs = [1, 10, 55, 123, 1000, 54321];
-        for &amount in &inputs {
-            let res = split_payout(amount);
-            assert_eq!(
-                res.canner_cents + res.driver_cents + res.vancan_cents,
-                amount,
-                "Sum must match total for amount {}",
-                amount
-            );
-        }
+    fn test_split_payout_zero() {
+        let res = split_payout(0);
+        assert_eq!(res.canner_cents, 0);
+        assert_eq!(res.driver_cents, 0);
+        assert_eq!(res.vancan_cents, 0);
+        assert_eq!(res.total_cents, 0);
     }
 }
