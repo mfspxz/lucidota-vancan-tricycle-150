@@ -1,5 +1,21 @@
 # Tricycle GIS Dogfood Log
 
+## Summary
+
+Five dry runs done (Scenarios A, B, C, a low-battery swap run, and
+an overweight DENY run), 0 breaks found, 0 payout errors (the
+tricycle side has no payouts — it routes trikes, nothing else).
+Gates verified: 41 router tests pass, 26 of them gate tests. Stop
+rule met: 3 clean runs in a row on every measurable criterion
+(Battery 0% = 0, Highway = 0, Grade >10% = 0, Overload = 0). The
+ETA-within-20% leg is untestable in simulation (predicted and
+actual are the same computation) and is deferred to a real ride;
+no real ride was done, and no Run 6 was needed. Three experiments
+run: terrain costs battery, not time (flat-vs-hilly); the swap
+saves the run at the dispatch boundary (battery swap); batching
+holds exactly per kilometre (batching). The apps stay separate:
+this log is tricycle only.
+
 ## Log Template
 | Date | Route | Distance (km) | Elevation (m) | Battery Start (%) | Battery End (%) | Actual ETA | Predicted ETA | Routing Errors |
 |------|-------|----------------|----------------|-------------------|------------------|------------|---------------|----------------|
