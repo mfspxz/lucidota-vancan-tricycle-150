@@ -957,3 +957,26 @@ verdict: PASS
 ```
 RESULT: PASS
 
+## Task 133 — fetch spare list
+```text
+ERROR: Mirror worktree not found at /home/hatch/workspace/vancan-tricycle-150/../spare-list-mirror
+Please run: git worktree add ../spare-list-mirror <branch>
+exit=1
+```
+RESULT: FAIL
+
+## Task 133 (retry) — fetch spare list
+```text
+ERROR: Mirror worktree not found at /home/hatch/workspace/vancan-tricycle-150/../spare-list-mirror
+Please run: git worktree add ../spare-list-mirror <branch>
+exit=1
+```
+RESULT: FAIL
+
+## Task 133 (retry) — fetch spare list
+```text
+fetched and verified: /home/hatch/workspace/organelle/factory/shared-target/SPARE_LIST.json (sha 1f97ad634136ab2e)
+exit=0
+```
+RESULT: PASS
+
