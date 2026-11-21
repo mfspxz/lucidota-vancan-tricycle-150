@@ -73,3 +73,40 @@ for all spatial data, no OSM" with source `gis/*.geojson`. The path was
 wrong (no such files; real files are under `sites/saltspring/data/`)
 and "no OSM" was FALSE — OSM tiles are in the generated site and the
 Geofabrik extract is catalogued. Corrected from direct reads above.
+
+## Vehicle profile (task 080)
+
+What EXISTS in the app (verified by direct read of `crates/route/src/lib.rs`):
+
+- `Profile` enum (`crates/route/src/lib.rs:13`): `Pedicab` / `Direct`
+- Pedicab cost (line 64): `leg.dist_m * (1.0 + 3.0 * leg.grade)` — the
+  ONLY numeric profile constant in the app is the grade multiplier 3.0
+- Grade: proxy 0..1 (0 = flat), estimated from leg length
+  (`(d / max_leg_m).min(1.0) * 0.5`, line 137) — NOT real elevation data
+- "walking-speed floor" — doc comment only (line 15); NO numeric value
+  in code
+- `/v1/route` hardcodes `route::Profile::Pedicab`
+  (`crates/gis_api/src/lib.rs:186`)
+
+What does NOT exist in the app (verified absent — grep + read):
+
+- No max speed constant. `validate.rs:54` takes `max_speed_mps` as a
+  caller-supplied parameter; the `max_speed_sane_pedicab` test
+  (`crates/geo_core/src/track.rs:173-178`) asserts a sample track's
+  speed is between 0.5 and 30.0 m/s — a test-fixture sanity range,
+  NOT a vehicle limit (30 m/s = 108 km/h)
+- No weight constant, no width constant, no battery, no highway /
+  motorway rules, no turn penalties, no real elevation data
+
+Implication for task 084: TRICYCLE_PROFILE.json must MIRROR this —
+mostly "no constant exists" plus the grade rule. Tasks 085-089 then
+SET the programme's numbers (20 km/h, 1.0 m, no highways, elevation
+penalty, battery, turn penalty). Do not backfill invented constants
+into the mirror.
+
+CORRECTION NOTE (task 080): the executor's draft invented max speed
+25 km/h, max weight 150 kg, max width 0.8 m, max elevation 15% grade,
+and "is_electric: true" — NONE of these exist in the repo. It also
+created a premature TRICYCLE_PROFILE.json with those numbers; that
+file belongs to task 084 and was removed uncommitted. Corrected from
+direct reads above.
