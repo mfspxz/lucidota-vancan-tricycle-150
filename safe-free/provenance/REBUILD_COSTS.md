@@ -12,12 +12,12 @@ This document defines the rebuild cost classes and the specific provenance requi
 
 ## Asset Registry
 
-| Path | cost_min | class | rebuild_cmd | provenance file |
-| :--- | :--- | :--- | :--- | :--- |
-| `/home/hatch/workspace/organelle/factory/shared-target/remediator/` | 15 | CLASS_1 | `UNKNOWN_NEEDS_USER` | `remediator_prov.json` |
-| `/home/hatch/workspace/organelle/factory/shared-target/mongo-atlas/` | 31 | CLASS_1 | `UNKNOWN_NEEDS_USER` | `mongo_atlas_prov.json` |
-| `/home/hatch/workspace/organelle/factory/shared-target/OQ-1/` | 60 | CLASS_2 | `UNKNOWN_NEEDS_USER` | `oq1_prov.json` |
-| `/home/hatch/workspace/organelle/factory/shared-target/live-bench/` | 0 | NEVER | `NEVER` | `N/A` |
+| Path | cost_min | class | rebuild_cmd | provenance file | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `/home/hatch/workspace/organelle/factory/shared-target/remediator/` | 15 | CLASS_1 | `UNKNOWN_NEEDS_USER` | `remediator_prov.json` | ESTIMATE |
+| `/home/hatch/workspace/organelle/factory/shared-target/mongo-atlas/` | 31 | CLASS_1 | `UNKNOWN_NEEDS_USER` | `mongo_atlas_prov.json` | MEASURED (from user) |
+| `/home/hatch/workspace/organelle/factory/shared-target/OQ-1/` | 60 | CLASS_2 | `UNKNOWN_NEEDS_USER` | `oq1_prov.json` | ESTIMATE |
+| `/home/hatch/workspace/organelle/factory/shared-target/live-bench/` | 0 | NEVER | `NEVER` | `N/A` | N/A |
 
 ## Provenance Requirements
 
