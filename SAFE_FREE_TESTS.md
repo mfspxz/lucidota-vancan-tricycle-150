@@ -1050,3 +1050,15 @@ wsign verify OK: /home/hatch/workspace/organelle/factory/shared-target/SPARE_LIS
 ```
 RESULT: PASS
 
+## Task 139 — resume forced-FAIL halts
+```text
+--- Safe-Free Pre-Rebuild Integrity Check ---
+dirty-tree: FAIL (Forced)
+auditd: FAIL (Forced)
+spare-list: FAIL (Forced)
+ledger: FAIL (Forced)
+RESULT: FAIL - Integrity check failed. HALTING rebuild.
+exit=1
+```
+RESULT: PASS
+
