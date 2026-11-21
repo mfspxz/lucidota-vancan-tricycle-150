@@ -66,6 +66,8 @@ protect_one() {
         chattr +a "$path" || { echo "ERROR: chattr +a failed on $path (chattr unsupported on this filesystem?)" >&2; exit 1; }
         log_protect "$path" "+a"
     else
+        # Task 107: +i means immutable — no modify, no rename, no
+        # delete, even by root without removing +i first.
         chattr +i "$path" || { echo "ERROR: chattr +i failed on $path (chattr unsupported on this filesystem?)" >&2; exit 1; }
         log_protect "$path" "+i"
     fi
