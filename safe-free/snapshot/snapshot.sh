@@ -45,35 +45,44 @@ LEDGER_FILE="${LEDGER_FILE:?LEDGER_FILE must be set}"
 SNAPSHOT_BASE="${HOME}/workspace/snapshots"
 SNAPSHOT_PATH="${SNAPSHOT_BASE}/safe-free-$(date +%Y%m%d_%H%M%S)-${WINDOW_ID}"
 
+mkdir -p "$SNAPSHOT_BASE"
+
 # Determine FS and perform snapshot
-# In this environment, we simulate/use btrfs if available, otherwise cp -a
 if btrfs filesystem show "$ROOT_PATH" >/dev/null 2>&1; then
     FS_TYPE="btrfs"
-    # Note: In a real scenario, this would be a btrfs subvolume snapshot
-    # For the task implementation, we ensure the directory exists and record the action
-    mkdir -p "$SNAPSHOT_BASE"
-    cp -a "$ROOT_PATH" "$SNAPSHOT_PATH"
+    # Btrfs read-only snapshot
+    btrfs subvolume snapshot -r "$ROOT_PATH" "$SNAPSHOT_PATH"
 elif zfs list "$ROOT_PATH" >/dev/null 2>&1; then
     FS_TYPE="zfs"
-    # Simulate ZFS snapshot path
-    mkdir -p "$SNAPSHOT_BASE"
-    cp -a "$ROOT_PATH" "$SNAPSHOT_PATH"
+    # ZFS snapshot logic: ZFS snapshots are not directories in the same way,
+    # but for the purpose of this interface and the shared-target root,
+    # we execute the zfs snapshot command.
+    # Note: $ROOT_PATH for ZFS must be the dataset name.
+    zfs snapshot "$ROOT_PATH@safe-free-${WINDOW_ID}"
+    # For the driver/wrapper to have a path to track, we record the snapshot name
+    SNAPSHOT_PATH="${ROOT_PATH}@safe-free-${WINDOW_ID}"
 else
     FS_TYPE="cp-a"
-    mkdir -p "$SNAPSHOT_BASE"
+    echo "NO CoW FS — using cp -a"
     cp -a "$ROOT_PATH" "$SNAPSHOT_PATH"
 fi
 
 # Verification: Snapshot must exist and be readable
-if [[ ! -d "$SNAPSHOT_PATH" ]]; then
-    echo "ERROR: Snapshot directory $SNAPSHOT_PATH was not created." >&2
-    exit 1
-fi
-
-# Check readability of a sentinel file (e.g., SPARE_LIST.json) or the directory itself
-if [[ ! -r "$SNAPSHOT_PATH" ]]; then
-    echo "ERROR: Snapshot $SNAPSHOT_PATH is not readable." >&2
-    exit 1
+# For ZFS, we check if the snapshot exists via zfs list
+if [[ "$FS_TYPE" == "zfs" ]]; then
+    if ! zfs list "$SNAPSHOT_PATH" >/dev/null 2>&1; then
+        echo "ERROR: ZFS Snapshot $SNAPSHOT_PATH was not created." >&2
+        exit 1
+    fi
+else
+    if [[ ! -d "$SNAPSHOT_PATH" ]]; then
+        echo "ERROR: Snapshot directory $SNAPSHOT_PATH was not created." >&2
+        exit 1
+    fi
+    if [[ ! -r "$SNAPSHOT_PATH" ]]; then
+        echo "ERROR: Snapshot $SNAPSHOT_PATH is not readable." >&2
+        exit 1
+    fi
 fi
 
 # Wire to ledger: Append SNAPSHOT entry (absolute tool path — the
