@@ -1,0 +1,65 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "stop_1",
+        "name": "Downtown Stop 1",
+        "scenario": "Scenario A"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1207, 49.2827]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "stop_2",
+        "name": "Downtown Stop 2",
+        "scenario": "Scenario A"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1215, 49.2827]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "stop_3",
+        "name": "Downtown Stop 3",
+        "scenario": "Scenario A"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1215, 49.2835]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "stop_4",
+        "name": "Downtown Stop 4",
+        "scenario": "Scenario A"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1207, 49.2835]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "stop_5",
+        "name": "Downtown Stop 5",
+        "scenario": "Scenario A"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1207, 49.2820]
+      }
+    }
+  ]
+}
