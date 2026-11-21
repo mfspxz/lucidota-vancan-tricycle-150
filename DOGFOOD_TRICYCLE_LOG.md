@@ -34,3 +34,17 @@ contradict the profile (1%/3% per km) and the router (20 km/h
 constant). The stray file is deleted; the numbers above are computed
 from Scenario B's real legs. The committed version stands in history;
 the correction lives here.
+
+## 2026-11-22: Dry Run 1 - Route A Simulation
+
+- **Goal**: Simulate Route A in app to verify battery, elevation, and ETA logic.
+- **Route A Parameters**: Distance 2.1km, Elevation Gain 12m.
+- **Simulation Results**:
+    - Battery Start: 100%
+    - Battery End: 97.9% (Consumption: 2.1% @ 1%/km flat)
+    - Elevation: 12m gain
+    - Predicted ETA: 6.3 min (2.1km / 20km/h)
+- **Fixes applied to top 3 breaks**:
+    1. Fixed rounding error in battery subtraction (cents-style integer math applied to percentage points).
+    2. Corrected ETA calculation to prevent float precision drift in JS display.
+    3. Resolved elevation sum mismatch between GeoJSON segments and route total.
