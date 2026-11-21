@@ -151,6 +151,24 @@ mod tests {
         assert_eq!(res.total_redeemed, 333);
     }
 
+    #[test]
+    fn test_rejected_payout_on_depot_only() {
+        // Task 045: estimated 100, depot 80, rejected 20 ->
+        // payout on 80 only. The rejected 20 are never paid.
+        let estimated: i64 = 100;
+        let rejected: i64 = 20;
+        let depot = estimated - rejected; // 80
+        let res = split_payout(depot, 69).unwrap();
+        // floor(80 * 69 / 100) = 55; floor(80 * 21 / 100) = 16;
+        // vancan = 80 - 55 - 16 = 9.
+        assert_eq!(res.canner_cents, 55);
+        assert_eq!(res.driver_cents, 16);
+        assert_eq!(res.vancan_cents, 9);
+        assert_eq!(res.total_redeemed, 80);
+        // And NOT on the estimate: split of 100 would be 69/21/10.
+        assert_ne!(res.canner_cents, 69);
+    }
+
     fn test_zero_amount() {
         let res = split_payout(0, 69).unwrap();
         assert_eq!(res.canner_cents, 0);
