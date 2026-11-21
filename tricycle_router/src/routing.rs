@@ -354,6 +354,23 @@ mod tests {
     }
 
     #[test]
+    fn test_overweight_boundary_route_feasible() {
+        // Load exactly at the limit is allowed at the route level too:
+        // the gate fires on > only. Short trip, full battery, flat.
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 200, 80, &test_policy(), &ctx(false, 0.0, false));
+        assert!(route.is_feasible);
+    }
+
+    #[test]
+    fn test_overweight_deny_gate_order() {
+        // Gate order: the battery floor is checked before the load
+        // gate, so a low-battery overweight route denies LOW_BATTERY.
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 250, 5, &test_policy(), &ctx(false, 0.0, false));
+        assert!(!route.is_feasible);
+        assert_eq!(route.reason_code, Some("LOW_BATTERY"));
+    }
+
+    #[test]
     fn test_insufficient_energy() {
         // Manhattan dist: 0.2 deg x 111 = 22.2 km. Drain 1.0%/km = 22.2%.
         // Battery 21% is above the 20% swap threshold (so the swap gate
