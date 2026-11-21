@@ -29,6 +29,10 @@ pub struct Policy {
     pub drain_per_km_uphill_pct: f64,
     /// Cruise speed km/h used for the eta estimate.
     pub cruise_speed_kmh: f64,
+    /// Car speed km/h used ONLY for the comparison eta (car_eta_min).
+    /// Car routing is never used for tricycle dispatch; this knob
+    /// exists so the caller logs car_eta vs tricycle_eta.
+    pub car_speed_kmh: f64,
     /// When true, any route containing a highway is DENYed. When false,
     /// highways pass through unfiltered. The knob, not the module,
     /// decides.
@@ -175,6 +179,10 @@ pub struct Route {
     pub waypoints: Vec<(f64, f64)>,
     pub distance_km: f64,
     pub eta_min: f64,
+    /// Car eta for the same distance, comparison ONLY. Never used for
+    /// tricycle dispatch; the caller logs car_eta_min vs eta_min.
+    /// 0.0 on a denied route, same as eta_min.
+    pub car_eta_min: f64,
     pub elevation_gain_m: f64,
     pub battery_used_pct: f64,
     pub warnings: Vec<String>,
@@ -192,6 +200,7 @@ fn denied(
         waypoints: vec![],
         distance_km,
         eta_min: 0.0,
+        car_eta_min: 0.0,
         elevation_gain_m: 0.0,
         battery_used_pct,
         warnings,
@@ -264,6 +273,14 @@ pub fn route_tricycle(
     } else {
         0.0
     };
+    // Comparison ONLY: the car eta for the same distance. Never used
+    // for tricycle dispatch — it exists so the caller logs car_eta
+    // vs tricycle_eta. Same zero-speed guard as the tricycle eta.
+    let car_eta_min = if policy.car_speed_kmh > 0.0 {
+        distance_km / policy.car_speed_kmh * 60.0
+    } else {
+        0.0
+    };
     // Flat-ground drain; the uphill rate applies only where grade is
     // known per segment, and only a route max is known here, so the
     // flat rate is used.
@@ -277,6 +294,7 @@ pub fn route_tricycle(
         waypoints: vec![origin, destination],
         distance_km,
         eta_min,
+        car_eta_min,
         elevation_gain_m: 0.0,
         battery_used_pct,
         warnings,
@@ -309,6 +327,7 @@ mod tests {
             drain_per_km_flat_pct: 1.0,
             drain_per_km_uphill_pct: 3.0,
             cruise_speed_kmh: 20.0,
+            car_speed_kmh: 50.0,
             forbid_highways: true,
             max_grade_pct: 10.0,
             bike_lane_weight: 0.8,
@@ -611,5 +630,64 @@ mod tests {
         );
         assert!(!route.is_feasible);
         assert_eq!(route.reason_code, Some("SWAP_REQUIRED"));
+    }
+
+    #[test]
+    fn test_car_eta_is_comparison_only() {
+        // 0.01, 0.01 -> 0.02 deg x 111 = 2.22 km. Tricycle at 20 km/h
+        // is 6.66 min; car at 50 km/h is 2.664 min. Both are reported
+        // on the Route so the caller logs car_eta vs tricycle_eta.
+        let route = route_tricycle(
+            (0.0, 0.0),
+            (0.01, 0.01),
+            50,
+            80,
+            &test_policy(),
+            &ctx(false, 0.0, false),
+        );
+        assert!(route.is_feasible);
+        assert!((route.eta_min - 6.66).abs() < 0.01);
+        assert!((route.car_eta_min - 2.664).abs() < 0.01);
+        assert!(route.car_eta_min < route.eta_min);
+    }
+
+    #[test]
+    fn test_car_speed_knob_changes_only_car_eta() {
+        let mut slow_car = test_policy();
+        slow_car.car_speed_kmh = 25.0;
+        let base = route_tricycle(
+            (0.0, 0.0),
+            (0.01, 0.01),
+            50,
+            80,
+            &test_policy(),
+            &ctx(false, 0.0, false),
+        );
+        let slow = route_tricycle(
+            (0.0, 0.0),
+            (0.01, 0.01),
+            50,
+            80,
+            &slow_car,
+            &ctx(false, 0.0, false),
+        );
+        // Tricycle eta is untouched; only the comparison eta moves.
+        assert_eq!(base.eta_min, slow.eta_min);
+        assert!(slow.car_eta_min > base.car_eta_min);
+    }
+
+    #[test]
+    fn test_denied_route_has_zero_car_eta() {
+        let route = route_tricycle(
+            (0.0, 0.0),
+            (0.1, 0.1),
+            250,
+            80,
+            &test_policy(),
+            &ctx(false, 0.0, false),
+        );
+        assert!(!route.is_feasible);
+        assert_eq!(route.car_eta_min, 0.0);
+        assert_eq!(route.eta_min, 0.0);
     }
 }
