@@ -34,6 +34,12 @@ pub enum PayoutError {
 /// is flagged for review and no payout is computed. Callers must
 /// run this BEFORE split_payout and only split on Ok.
 /// Boundary: rejected == estimated is valid (depot 0, pays 0,0,0).
+///
+/// Task 053: payout runs on the DEPOT count, never the estimate.
+/// The estimate is display only — it enters depot_count (to
+/// derive the depot count) and never reaches split_payout.
+/// Two lots with the same depot count pay identically no matter
+/// how different their estimates are (see test_depot_not_estimate).
 pub fn depot_count(estimated: i64, rejected: i64) -> Result<i64, PayoutError> {
     if rejected > estimated {
         return Err(PayoutError::RejectedExceedsEstimated);
@@ -290,6 +296,24 @@ mod tests {
             payout_status(100, 120),
             Err(PayoutError::RejectedExceedsEstimated)
         );
+    }
+
+    #[test]
+    fn test_depot_not_estimate() {
+        // Task 053: payout on DEPOT count, not estimated.
+        // Estimated = display only. Same depot count, wildly
+        // different estimates -> identical payouts.
+        let depot_a = depot_count(100, 20).unwrap(); // 80
+        let depot_b = depot_count(1000, 920).unwrap(); // 80
+        assert_eq!(depot_a, depot_b);
+        let pay_a = split_payout(depot_a, 69).unwrap();
+        let pay_b = split_payout(depot_b, 69).unwrap();
+        assert_eq!(pay_a, pay_b);
+        assert_eq!(pay_a.canner_cents, 55);
+        assert_eq!(pay_a.driver_cents, 16);
+        assert_eq!(pay_a.vancan_cents, 9);
+        // The estimate never reaches split_payout: there is no
+        // parameter for it. The only input is the depot count.
     }
 
     fn test_zero_amount() {
