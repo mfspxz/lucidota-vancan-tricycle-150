@@ -1089,3 +1089,45 @@ sha restored + verified above
 ```
 RESULT: PASS
 
+
+## Task 145 — all tests
+```text
+=== 1. verify_spare_list.py (live list)
+ALLOW
+exit=0
+
+=== 2. verify_ledger.py (live ledger)
+OK
+exit=0
+
+=== 3a. safe-free dry-run on spare path (fed-tools)
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/home/hatch/workspace/organelle/factory/shared-target/fed-tools 316M       9999            NEVER           NEVER                          YES       
+DENY: Path(s) overlap spare entries: /home/hatch/workspace/organelle/factory/shared-target/fed-tools
+exit=1
+
+=== 3b. safe-free dry-run on non-spare path
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+driver/logs/test-tmp/dryrun-145                    0          UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+exit=0
+
+=== 4. auditd check
+FAIL: auditd service is not running
+exit=1
+
+=== 5. snapshot test (small root, window test-145)
+NO CoW FS — using cp -a
+ledger seq 42
+Snapshot created: /home/hatch/workspace/snapshots/safe-free-20261120_201146-test-145
+FS: cp-a
+snapshot exit=0
+snapshot dir: /home/hatch/workspace/snapshots/safe-free-20261120_201146-test-145/
+proof.txt
+snapshot-test-145
+snapshot readable: yes
+```
+RESULT: PASS (4/4 runnable groups) + BLOCKED (auditd — not installed on this VM, task 075)
+
+Note (145 repair): the attempt-1 executor rewrote SAFE_FREE_TESTS.md from scratch, wiping ~130 task sections (88 headings -> 9). The file was restored byte-identical from HEAD and this section appended by the orchestrator. The NIM retry failed with HTTP 400 before applying anything. All five groups above were run live by the orchestrator: verify_spare_list ALLOW, verify_ledger OK, dry-runs correct in both directions (spare DENY exit 1, non-spare table exit 0), auditd FAIL (service not running — BLOCKED, not faked), snapshot created + readable (ledger seq 42 SNAPSHOT, window test-145; snapshot dir cleaned after).
