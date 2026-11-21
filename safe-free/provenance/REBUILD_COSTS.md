@@ -12,9 +12,12 @@ This document defines the rebuild cost classes and the specific provenance requi
 
 ## Asset Registry
 
-| Asset Path | Rebuild Cost Class | Rebuild Command | Note |
-| :--- | :--- | :--- | :--- |
-| `/home/hatch/workspace/organelle/factory/shared-target/live-bench/` | NEVER | `NEVER` | Live bench setup involves physical hardware configuration and state that cannot be reproduced via script. |
+| Path | cost_min | class | rebuild_cmd | provenance file |
+| :--- | :--- | :--- | :--- | :--- |
+| `/home/hatch/workspace/organelle/factory/shared-target/remediator/` | 15 | CLASS_1 | `UNKNOWN_NEEDS_USER` | `remediator_prov.json` |
+| `/home/hatch/workspace/organelle/factory/shared-target/mongo-atlas/` | 31 | CLASS_1 | `UNKNOWN_NEEDS_USER` | `mongo_atlas_prov.json` |
+| `/home/hatch/workspace/organelle/factory/shared-target/OQ-1/` | 60 | CLASS_2 | `UNKNOWN_NEEDS_USER` | `oq1_prov.json` |
+| `/home/hatch/workspace/organelle/factory/shared-target/live-bench/` | 0 | NEVER | `NEVER` | `N/A` |
 
 ## Provenance Requirements
 
