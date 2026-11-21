@@ -24,9 +24,37 @@ To ensure the ledger's integrity and availability, the following backup regime i
 - **No Shared Fate:** The backup destination must be on a different storage medium or remote mount from the primary ledger to prevent simultaneous loss.
 
 ## 5. Verification of Append-Only Attribute
-To verify the `chattr +a` protection:
-1. Apply attribute: `sudo chattr +a /home/hatch/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl`
-2. Test append (Should succeed): `echo '{"test": "append"}' >> /home/hatch/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl`
-3. Test truncate (Should fail): `> /home/hatch/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl`
+To verify the `chattr +a` protection — on a COPY of the ledger,
+never the live file (appending a test line to the live ledger
+would corrupt the hash chain):
+1. Copy the ledger: `cp /home/hatch/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl /tmp/ledger-attr-test.jsonl`
+2. Apply attribute: `sudo chattr +a /tmp/ledger-attr-test.jsonl`
+3. Test append (Should succeed): `echo '{"test": "append"}' >> /tmp/ledger-attr-test.jsonl`
+4. Test truncate (Should fail): `> /tmp/ledger-attr-test.jsonl`
+5. Delete the copy when done.
+
+(Corrected at task 093: the original steps applied the test to
+the live ledger. Task 086's own test recorded BLOCKED — chattr
+is not available on this VM's filesystem — so the live ledger
+was never actually touched by this test.)
+
+## 6. File Permissions (task 093)
+- **Mode:** `640` (`-rw-r-----`) — owner read/write, group read,
+  no world access of any kind (no world-read, no world-write).
+- **Owner:** `root`.
+- **Group:** `root`. The task names owner "root / builder", but no
+  `builder` user or group exists on this box (checked 2026-11-20
+  with `getent group builder` / `getent passwd builder` — both
+  empty), so the group is root until a builder account is created;
+  when one exists, `chgrp builder` the ledger and re-verify.
+- **Set:** 2026-11-20T23:59Z via `chown root:root` + `chmod 640`
+  (run as root; no sudo needed on this box). Verified with
+  `ls -l` (`-rw-r----- 1 root root`) and `stat` (mode=640).
+  The chain still verifies OK after the change.
+- **Note:** the ledger was mode `600` before this task (an
+  artifact of the SF-INC-002 restore, which wrote it via a
+  mkstemp file). 640 is the specified mode: the group-read bit
+  exists so a future builder account can read the audit trail
+  without write access.
 
 ## Test output (driver-appended)
