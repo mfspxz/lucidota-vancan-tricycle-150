@@ -247,3 +247,17 @@ Verified 2026-11-21 by grep, not by claim:
   at `Policy.car_speed_kmh`. No gate or feasibility path touches it;
   denied routes report it as 0.0, same as `eta_min`. Car routing is
   never used for tricycle dispatch.
+
+## README separation (task 144)
+
+Verified 2026-11-21: the two app READMEs are separate files with no
+cross-mentions. `vancan/README.md` contains 0 mentions of tricycle
+(grep -ci tricycle = 0). `tricycle_router/README.md` contains 0
+mentions of the bottle-return side (grep -ri "vancan|cans|empties"
+= 0 hits). Nothing to delete.
+
+The repo-root README is the PROGRAMME index ("VanCan + Tricycle GIS
+— 150 Tiny Tasks") — it covers both apps by design, and its
+tricycle section is programme documentation, not a cross-mention in
+either app's README. The separation rule constrains the app READMEs;
+the programme index is out of its scope.
