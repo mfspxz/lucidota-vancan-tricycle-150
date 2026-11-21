@@ -30,6 +30,19 @@ pub struct Policy {
     /// alternative exists; when none exists, the route is kept and the
     /// breach is logged as a warning.
     pub max_grade_pct: f64,
+    /// Segment weight multiplier for bike lane segments. Below 1.0
+    /// prefers bike lanes; 1.0 is neutral.
+    pub bike_lane_weight: f64,
+    /// Extra segment weight per 1% of grade. Above 0 prefers flat.
+    pub grade_weight_per_pct: f64,
+    /// Segment weight multiplier for rough paved surfaces.
+    pub rough_paved_weight: f64,
+    /// Segment weight multiplier for gravel surfaces.
+    pub gravel_weight: f64,
+    /// Segment weight multiplier for dirt surfaces.
+    pub dirt_weight: f64,
+    /// Segment weight multiplier for pedestrian-only segments.
+    pub pedestrian_only_weight: f64,
 }
 
 /// Facts about the route under evaluation, supplied by the caller.
@@ -46,6 +59,60 @@ pub struct RouteContext {
     pub max_grade_pct: f64,
     /// True when a flatter alternative route exists.
     pub alternative_exists: bool,
+}
+
+/// Surface of one road segment, as reported by the caller.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Surface {
+    SmoothPaved,
+    RoughPaved,
+    Gravel,
+    Dirt,
+}
+
+/// Lane type of one road segment, as reported by the caller.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Lane {
+    BikeLane,
+    SharedRoad,
+    PedestrianOnly,
+}
+
+/// One road segment: the unit edge_weight scores. Length in metres,
+/// grade in pct (absolute value is used), surface and lane as reported.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Edge {
+    pub length_m: f64,
+    pub grade_pct: f64,
+    pub surface: Surface,
+    pub lane: Lane,
+}
+
+/// Segment weight: lower is more preferred. Length is the base; the
+/// policy knobs scale it — bike lane segments, flat ground, and smooth
+/// paved surfaces all score lower when their knobs say so. Smooth
+/// paved is the reference surface at weight 1.0. This is a standalone
+/// pure function: route_tricycle holds no segments yet, so it does not
+/// call edge_weight — the graph routing that scores real segments will.
+pub fn edge_weight(edge: &Edge, policy: &Policy) -> f64 {
+    let mut weight = edge.length_m;
+    // Prefer bike lane segments.
+    if edge.lane == Lane::BikeLane {
+        weight *= policy.bike_lane_weight;
+    }
+    if edge.lane == Lane::PedestrianOnly {
+        weight *= policy.pedestrian_only_weight;
+    }
+    // Prefer flat: every 1% of grade adds grade_weight_per_pct.
+    weight *= 1.0 + edge.grade_pct.abs() * policy.grade_weight_per_pct;
+    // Prefer smooth paved (reference 1.0); rougher surfaces cost more.
+    weight *= match edge.surface {
+        Surface::SmoothPaved => 1.0,
+        Surface::RoughPaved => policy.rough_paved_weight,
+        Surface::Gravel => policy.gravel_weight,
+        Surface::Dirt => policy.dirt_weight,
+    };
+    weight
 }
 
 #[derive(Debug, PartialEq, Clone)]
@@ -170,6 +237,12 @@ mod tests {
             cruise_speed_kmh: 20.0,
             forbid_highways: true,
             max_grade_pct: 10.0,
+            bike_lane_weight: 0.8,
+            grade_weight_per_pct: 0.1,
+            rough_paved_weight: 1.2,
+            gravel_weight: 1.5,
+            dirt_weight: 2.0,
+            pedestrian_only_weight: 3.0,
         }
     }
 
@@ -290,5 +363,98 @@ mod tests {
         p.max_grade_pct = 100.0;
         let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &p, &ctx(false, 12.0, true));
         assert!(route.is_feasible);
+    }
+
+    #[test]
+    fn test_prefer_bike_lane() {
+        let shared = Edge {
+            length_m: 100.0,
+            grade_pct: 0.0,
+            surface: Surface::SmoothPaved,
+            lane: Lane::SharedRoad,
+        };
+        let bike = Edge {
+            length_m: 100.0,
+            grade_pct: 0.0,
+            surface: Surface::SmoothPaved,
+            lane: Lane::BikeLane,
+        };
+        assert!(edge_weight(&bike, &test_policy()) < edge_weight(&shared, &test_policy()));
+    }
+
+    #[test]
+    fn test_prefer_flat() {
+        let flat = Edge {
+            length_m: 100.0,
+            grade_pct: 0.0,
+            surface: Surface::SmoothPaved,
+            lane: Lane::SharedRoad,
+        };
+        let steep = Edge {
+            length_m: 100.0,
+            grade_pct: 5.0,
+            surface: Surface::SmoothPaved,
+            lane: Lane::SharedRoad,
+        };
+        assert!(edge_weight(&flat, &test_policy()) < edge_weight(&steep, &test_policy()));
+    }
+
+    #[test]
+    fn test_prefer_smooth_paved() {
+        let smooth = Edge {
+            length_m: 100.0,
+            grade_pct: 0.0,
+            surface: Surface::SmoothPaved,
+            lane: Lane::SharedRoad,
+        };
+        let rough = Edge {
+            length_m: 100.0,
+            grade_pct: 0.0,
+            surface: Surface::RoughPaved,
+            lane: Lane::SharedRoad,
+        };
+        let gravel = Edge {
+            length_m: 100.0,
+            grade_pct: 0.0,
+            surface: Surface::Gravel,
+            lane: Lane::SharedRoad,
+        };
+        let dirt = Edge {
+            length_m: 100.0,
+            grade_pct: 0.0,
+            surface: Surface::Dirt,
+            lane: Lane::SharedRoad,
+        };
+        let p = test_policy();
+        assert!(edge_weight(&smooth, &p) < edge_weight(&rough, &p));
+        assert!(edge_weight(&rough, &p) < edge_weight(&gravel, &p));
+        assert!(edge_weight(&gravel, &p) < edge_weight(&dirt, &p));
+    }
+
+    #[test]
+    fn test_preference_knobs_change_outcome() {
+        // Same two segments: with the bike lane knob at 1.0 the bike
+        // lane scores equal to the shared road; at 0.5 it wins.
+        let shared = Edge {
+            length_m: 100.0,
+            grade_pct: 0.0,
+            surface: Surface::SmoothPaved,
+            lane: Lane::SharedRoad,
+        };
+        let bike = Edge {
+            length_m: 100.0,
+            grade_pct: 0.0,
+            surface: Surface::SmoothPaved,
+            lane: Lane::BikeLane,
+        };
+        let mut neutral = test_policy();
+        neutral.bike_lane_weight = 1.0;
+        assert_eq!(
+            edge_weight(&bike, &neutral),
+            edge_weight(&shared, &neutral)
+        );
+        let mut prefer = test_policy();
+        prefer.bike_lane_weight = 0.5;
+        assert!(edge_weight(&bike, &prefer) < edge_weight(&shared, &prefer));
     }
 }
