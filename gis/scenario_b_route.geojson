@@ -1,0 +1,24 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "scenario": "B",
+        "description": "Tricycle GIS Scenario B Route",
+        "status": "completed"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-123.1207, 49.2827],
+          [-123.1250, 49.2850],
+          [-123.1300, 49.2900],
+          [-123.1350, 49.2880],
+          [-123.1400, 49.2800],
+          [-123.1207, 49.2827]
+        ]
+      }
+    }
+  ]
+}
