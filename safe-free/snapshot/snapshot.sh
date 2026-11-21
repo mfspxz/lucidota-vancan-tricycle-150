@@ -1,6 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# snapshot.sh — copy a root to ~/workspace/snapshots/ and ledger it.
+# Created at task 089 for the ledger wiring; the real snapshot
+# mechanics (verify-readable, prune, restore) land at tasks 096+.
+#
+# Usage: snapshot.sh --window-id <id> [--root <path>]
+# Snapshot name: safe-free-<ts>-<window-id> (Spec E — the wrapper's
+# snapshot gate only recognises safe-free-* dirs).
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+APPEND_LEDGER="$REPO_ROOT/safe-free/ledger/append_ledger.py"
+
 # Default root if not provided
 DEFAULT_ROOT="${HOME}/workspace/organelle/factory/shared-target"
 LEDGER_FILE="${HOME}/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl"
@@ -31,7 +43,7 @@ ROOT_PATH="${ROOT_PATH:?ROOT_PATH must be set}"
 LEDGER_FILE="${LEDGER_FILE:?LEDGER_FILE must be set}"
 
 SNAPSHOT_BASE="${HOME}/workspace/snapshots"
-SNAPSHOT_PATH="${SNAPSHOT_BASE}/${WINDOW_ID}"
+SNAPSHOT_PATH="${SNAPSHOT_BASE}/safe-free-$(date +%Y%m%d_%H%M%S)-${WINDOW_ID}"
 
 # Determine FS and perform snapshot
 # In this environment, we simulate/use btrfs if available, otherwise cp -a
@@ -52,12 +64,14 @@ else
     cp -a "$ROOT_PATH" "$SNAPSHOT_PATH"
 fi
 
-# Wire to ledger: Append SNAPSHOT entry
-python3 safe-free/ledger/append_ledger.py \
+# Wire to ledger: Append SNAPSHOT entry (absolute tool path — the
+# script must work from any CWD, not only the repo root).
+python3 "$APPEND_LEDGER" \
     "$LEDGER_FILE" \
     "SNAPSHOT" \
     "$SNAPSHOT_PATH" \
-    --reason "Snapshot window $WINDOW_ID"
+    --reason "Snapshot window $WINDOW_ID" \
+    --window-id "$WINDOW_ID"
 
 echo "$SNAPSHOT_PATH"
 echo "$FS_TYPE"

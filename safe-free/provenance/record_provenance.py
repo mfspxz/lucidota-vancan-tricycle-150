@@ -17,14 +17,17 @@ def record_provenance(output_json_path, source_commit, toolchain, inputs_hash, o
         "output_hash": output_hash,
         "rebuild_cmd": rebuild_cmd
     }
-    
+
     temp_path = f"{output_json_path}.tmp"
     with open(temp_path, 'w') as f:
         json.dump(provenance_data, f, indent=2)
     os.rename(temp_path, output_json_path)
 
-    # 2. Append REBUILD entry to the ledger
-    # The ledger is located in shared-target
+    # 2. Append REBUILD entry to the ledger.
+    # Absolute tool path (derived from this file's location) — the
+    # script must work from any CWD, not only the repo root.
+    repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    append_ledger = os.path.join(repo_root, "safe-free", "ledger", "append_ledger.py")
     ledger_path = "/home/hatch/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl"
     
     # Construct arguments for append_ledger.py
@@ -35,11 +38,11 @@ def record_provenance(output_json_path, source_commit, toolchain, inputs_hash, o
     
     try:
         subprocess.run([
-            sys.executable, 
-            "safe-free/ledger/append_ledger.py", 
-            ledger_path, 
-            "REBUILD", 
-            output_json_path, 
+            sys.executable,
+            append_ledger,
+            ledger_path,
+            "REBUILD",
+            output_json_path,
             "--reason", reason
         ], check=True)
     except subprocess.CalledProcessError as e:
