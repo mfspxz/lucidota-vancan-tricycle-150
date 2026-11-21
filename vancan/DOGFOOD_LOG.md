@@ -71,3 +71,23 @@ above), so there was nothing to fix. No code changed, no new features
 added. The one carried-over limitation from run 1 (static UIs show
 no live state binding) is still open and still out of scope for a
 fix pass — fixing it would be a new feature, not a fix.
+
+### SIM RUN 3 — Lot SIM-003 (2026-11-20)
+
+**Task 063: high-reject sim (SIMULATED).** Estimated 100 items
+(1000c). Depot receipt entered: depot 70 items, rejected 30 items,
+total 700c. Rejected 30% of estimate — over the 20% line, so
+payout_status(100, 30) returns Review (task 050 rule). The payout
+is COMPUTED but HELD: status REVIEW means do NOT auto-pay.
+Split via split_payout(700, 69):
+- Total: 700c
+- Canner (69%): floor(700 * 69 / 100) = 483c
+- Driver (21%): floor(700 * 21 / 100) = 147c
+- VanCan (remainder): 700 - 483 - 147 = 70c
+- Sum: 483 + 147 + 70 = 700c.
+- Status: REVIEW — held for human review, not auto-paid.
+REVIEW trigger verified: 30% > 20%.
+
+| Date | Lot ID | SIMULATED | Estimated | Depot | Rejected | Total | Canner (69%) | Driver (21%) | VanCan (10%) | Breaks |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-11-20 | SIM-003 | true | 1000c | 700c | 30 items | 700c | 483c | 147c | 70c | REVIEW hold |
