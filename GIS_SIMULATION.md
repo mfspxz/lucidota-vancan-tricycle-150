@@ -162,3 +162,13 @@ expected-value updates — the old values asserted the buggy formula).
 
 No revert needed: every change moved its number in the intended
 direction or left it unchanged.
+
+## Verification (task 130)
+
+2026-11-21: all GIS files checked for the banned words — cans,
+empties, depots, canners (plural forms, case-insensitive, over the
+whole `gis/` directory). Result: 0 hits across all 6 GeoJSON files
+(scenario A/B/C + route A/B/C). Nothing to delete. The one
+contamination in B2's history — the committed Scenario B whose start
+point was labelled a depot — was removed at task 112 when the file
+was rebuilt; no trace of it remains in `gis/`.
