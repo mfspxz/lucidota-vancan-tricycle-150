@@ -828,3 +828,10 @@ exit=0
 ```
 RESULT: PASS
 
+## Task 109 — chattr +i test
+```text
+chattr: Operation not permitted while setting flags on /tmp/safe-free-chattr-109
+chattr +i unsupported on this filesystem
+```
+RESULT: BLOCKED
+
