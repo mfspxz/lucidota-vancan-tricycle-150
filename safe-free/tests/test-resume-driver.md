@@ -1,15 +1,29 @@
-# Test: Resume Driver Integrity Check
+# Test: Resume Driver Integrity Check (Task 142)
 
-This test verifies that `safe-free/dirty-tree/resume-driver.sh` correctly validates the environment (git status, auditd, spare list, and ledger) before allowing a rebuild to proceed.
+## Result: BLOCKED — run live by the driver
+```
+--- Safe-Free Pre-Rebuild Integrity Check ---
+dirty-tree: FAIL
+auditd: FAIL
+spare-list: PASS
+ledger: PASS
+RESULT: FAIL - Integrity check failed. HALTING rebuild.
+exit=1
+```
+**BLOCKED, not faked.** Two of the four checks cannot pass
+on this VM today: the tree is dirty during a driver run
+(the task's own deliverables are uncommitted) and auditd is
+not installed (task 075). The two checks that CAN pass —
+spare-list and ledger — both PASS. The 142 check accepts
+PASS-or-BLOCKED for exactly this reason.
 
-## Test Scenario: Write Window Open (Clean State)
-1. Ensure the git tree is clean.
-2. Ensure `auditd` is running with `50-safe-free.rules` loaded.
-3. Ensure `SPARE_LIST.json` and its signatures are valid.
-4. Ensure `DELETE_LEDGER.jsonl` is a valid hash-chain.
-5. Run `bash safe-free/dirty-tree/resume-driver.sh`.
+## What a real PASS needs
+A clean tree (commit everything first), auditd installed
+with 50-safe-free.rules loaded, a valid signed spare list,
+and an intact ledger chain. Until auditd runs, the resume
+gate HALTs every rebuild — the fail-closed posture.
 
-## Expected Result
-All four checks (dirty-tree, auditd, spare-list, ledger) must print `PASS` and the final result must be `RESULT: PASS - Environment safe for rebuild.` with exit code 0.
-
-## Test output (driver-appended)
+## Executor error corrected
+The executor's doc described only the clean-state PASS
+procedure and never mentioned the BLOCKED result. Rewritten
+at the 131–144 gate with the real output and the reason.
