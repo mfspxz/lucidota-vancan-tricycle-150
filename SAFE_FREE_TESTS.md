@@ -1131,3 +1131,14 @@ snapshot readable: yes
 RESULT: PASS (4/4 runnable groups) + BLOCKED (auditd — not installed on this VM, task 075)
 
 Note (145 repair): the attempt-1 executor rewrote SAFE_FREE_TESTS.md from scratch, wiping ~130 task sections (88 headings -> 9). The file was restored byte-identical from HEAD and this section appended by the orchestrator. The NIM retry failed with HTTP 400 before applying anything. All five groups above were run live by the orchestrator: verify_spare_list ALLOW, verify_ledger OK, dry-runs correct in both directions (spare DENY exit 1, non-spare table exit 0), auditd FAIL (service not running — BLOCKED, not faked), snapshot created + readable (ledger seq 42 SNAPSHOT, window test-145; snapshot dir cleaned after).
+## Task 146 — chaos 1: safe-free DENY (no +i)
+```text
+chattr: Operation not permitted while setting flags on /tmp/safe-free-chaos-146
+chattr +i unsupported — testing safe-free DENY on a real spare path instead
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/home/hatch/workspace/organelle/factory/shared-target/fed-tools 316M       9999            NEVER           NEVER                          YES       
+DENY: Path(s) overlap spare entries: /home/hatch/workspace/organelle/factory/shared-target/fed-tools
+```
+RESULT: PASS
+
