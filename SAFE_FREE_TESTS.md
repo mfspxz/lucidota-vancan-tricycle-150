@@ -759,3 +759,56 @@ exit=1
 ```
 RESULT: DENY
 
+## Task 102 — restore-from-snapshot
+```text
+NO CoW FS — using cp -a
+ledger seq 25
+Snapshot created: /home/hatch/workspace/snapshots/safe-free-20261120_182225-test-102
+FS: cp-a
+DENY: not a directory: /home/hatch/workspace/snapshots/safe-free-20261120_182225-test-102.meta.json
+restore exit=1
+```
+RESULT: FAIL
+
+## Task 102 (retry) — restore-from-snapshot
+```text
+NO CoW FS — using cp -a
+ledger seq 25
+Snapshot created: /home/hatch/workspace/snapshots/safe-free-20261120_182225-test-102
+FS: cp-a
+DENY: not a directory: /home/hatch/workspace/snapshots/safe-free-20261120_182225-test-102.meta.json
+restore exit=1
+NO CoW FS — using cp -a
+ledger seq 26
+Snapshot created: /home/hatch/workspace/snapshots/safe-free-20261120_182319-test-102
+FS: cp-a
+DENY: not a directory: /home/hatch/workspace/snapshots/safe-free-20261120_182319-test-102.meta.json
+restore exit=1
+```
+RESULT: FAIL
+
+## Task 102 (retry) — restore-from-snapshot
+```text
+NO CoW FS — using cp -a
+ledger seq 25
+Snapshot created: /home/hatch/workspace/snapshots/safe-free-20261120_182225-test-102
+FS: cp-a
+DENY: not a directory: /home/hatch/workspace/snapshots/safe-free-20261120_182225-test-102.meta.json
+restore exit=1
+NO CoW FS — using cp -a
+ledger seq 26
+Snapshot created: /home/hatch/workspace/snapshots/safe-free-20261120_182319-test-102
+FS: cp-a
+DENY: not a directory: /home/hatch/workspace/snapshots/safe-free-20261120_182319-test-102.meta.json
+restore exit=1
+NO CoW FS — using cp -a
+ledger seq 27
+Snapshot created: /home/hatch/workspace/snapshots/safe-free-20261120_182400-test-102
+FS: cp-a
+RESTORE-VERIFIED: 1 file(s) match snapshot
+ledger seq 28
+restored /home/hatch/workspace/snapshots/safe-free-20261120_182225-test-102 -> /home/hatch/workspace/vancan-tricycle-150/driver/logs/test-tmp/snap-root-102
+restore exit=0
+```
+RESULT: PASS
+

@@ -432,7 +432,7 @@ print('removed test entry')" >> "$OUT" 2>&1
     H0=$(sha256sum "$R/f.txt" | cut -d' ' -f1)
     bash safe-free/snapshot/snapshot.sh --window-id test-099 --root "$R" >> "$OUT" 2>&1; echo "snapshot exit=$?" >> "$OUT"
     echo "modified" > "$R/f.txt"
-    S=$(ls -dt ~/workspace/snapshots/*test-099* 2>/dev/null | head -1); echo "snapshot: ${S:-none}" >> "$OUT"
+    S=$(ls -dt ~/workspace/snapshots/*test-099*/ 2>/dev/null | head -1); echo "snapshot: ${S:-none}" >> "$OUT"
     [ -n "$S" ] && bash safe-free/snapshot/restore-from-snapshot.sh "$S" "$R" >> "$OUT" 2>&1; echo "restore exit=$?" >> "$OUT"
     H1=$(sha256sum "$R/f.txt" 2>/dev/null | cut -d' ' -f1)
     echo "hash before: $H0, after restore: $H1" >> "$OUT"
@@ -453,7 +453,7 @@ print('removed test entry')" >> "$OUT" 2>&1
     OUT="$TDIR/102.txt"
     R="$TDIR/snap-root-102"; mkdir -p "$R"; echo "restore-test" > "$R/f.txt"
     bash safe-free/snapshot/snapshot.sh --window-id test-102 --root "$R" >> "$OUT" 2>&1
-    S=$(ls -dt ~/workspace/snapshots/*test-102* 2>/dev/null | head -1)
+    S=$(ls -dt ~/workspace/snapshots/*test-102*/ 2>/dev/null | head -1)
     echo "changed" > "$R/f.txt"
     [ -n "$S" ] && bash safe-free/snapshot/restore-from-snapshot.sh "$S" "$R" >> "$OUT" 2>&1; echo "restore exit=$?" >> "$OUT"
     grep -q "restore-test" "$R/f.txt" 2>/dev/null && append_result "restore-from-snapshot" "PASS" "$OUT" || append_result "restore-from-snapshot" "FAIL" "$OUT";;
