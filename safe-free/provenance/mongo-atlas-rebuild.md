@@ -91,3 +91,46 @@ Verdict: source intact by file evidence. No source_commit
 is recordable (no git repo) — the mongo-atlas provenance
 record must carry `source_commit: NO_GIT_REPO`, not an
 invented hash.
+
+## Rebuild prep (task 120) — PREP ONLY, do not rebuild yet
+The rebuild runs ONLY when the write window opens (the
+131–144 WRITE_WINDOW_CHECKLIST includes "rebuild
+mongo-atlas"). This section is the prep. No rebuild has run.
+
+### Timer protocol
+1. **Start timer**: `START=$(date +%s)` + record the UTC
+   ISO start timestamp.
+2. **Execute the rebuild** (command TBD — see below).
+3. **End timer**: `END=$(date +%s)`; elapsed minutes =
+   `((END - START) / 60)`. Record the actual minutes —
+   do NOT copy 31.
+4. **Capture hashes**: inputs_hash (source tree hash, the
+   117 method) + output_hash (tree hash of the rebuilt
+   output). `source_commit` is `NO_GIT_REPO` (task 119);
+   `toolchain` is the live `rustc`/`cargo --version`.
+5. **Record provenance** via `record_provenance.py` (the
+   114 interface), which appends the REBUILD ledger entry.
+
+### The command problem (unresolved)
+The rebuild command is still `UNKNOWN_NEEDS_USER` (task
+118). The rebuild CANNOT run until the command is resolved
+— by Zack, or by finding the build script. The obvious
+default (`cargo build --release` in `~/workspace/mongo-atlas/`)
+is NOT the exact command and must not be run as if it were:
+release-vs-debug, flags, and the target-dir mechanism are
+all unknown. The binary produced is named `mongo-atlas`
+(package name), not `ping` — "ping" is what it does.
+
+### The 31-minute figure
+Task 125 states mongo-atlas 31 = MEASURED (from user).
+No independent timer proof was found in the ledger or
+workspace (task 118), so the 31 stands as user-asserted
+until this rebuild produces the timer proof. The rebuild's
+measured minutes REPLACE the assertion if they differ.
+
+### Executor note
+The 120 executor rewrote this whole document (93 lines →
+23) with a prep stub that called the binary `ping`, listed
+"Source commit hash" as a step (there is no git repo), and
+stated "Expected: ~31 min" as if measured. Restored from
+HEAD; the prep is an APPENDED section with the corrections.
