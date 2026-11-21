@@ -15,6 +15,23 @@ pub enum PayoutError {
     InvalidCannerPercentage,
     NegativeAmount,
     SumMismatch,
+    /// Task 049: rejected > estimated. The lot is flagged for
+    /// review — no payout is computed, nothing auto-pays.
+    RejectedExceedsEstimated,
+}
+
+/// Task 049: derive the depot count from estimated + rejected.
+/// Returns Ok(estimated - rejected) when the counts are sane.
+/// DENYs with RejectedExceedsEstimated when rejected > estimated —
+/// more rejects than the estimate claims is impossible, so the lot
+/// is flagged for review and no payout is computed. Callers must
+/// run this BEFORE split_payout and only split on Ok.
+/// Boundary: rejected == estimated is valid (depot 0, pays 0,0,0).
+pub fn depot_count(estimated: i64, rejected: i64) -> Result<i64, PayoutError> {
+    if rejected > estimated {
+        return Err(PayoutError::RejectedExceedsEstimated);
+    }
+    Ok(estimated - rejected)
 }
 
 /// split_payout calculates the distribution of redeemed deposits.
@@ -205,6 +222,22 @@ mod tests {
         let res2 = split_payout(-500, 69);
         assert!(res2.is_err());
         assert_eq!(res2, Err(PayoutError::NegativeAmount));
+    }
+
+    #[test]
+    fn test_rejected_exceeds_estimated_deny() {
+        // Task 049: rejected > estimated -> DENY, flag for review.
+        let res = depot_count(100, 120);
+        assert_eq!(res, Err(PayoutError::RejectedExceedsEstimated));
+        // Sane counts still pass: estimated 100, rejected 20 -> depot 80.
+        assert_eq!(depot_count(100, 20), Ok(80));
+        // Boundary: rejected == estimated -> depot 0 (valid, pays 0,0,0).
+        assert_eq!(depot_count(100, 100), Ok(0));
+        // And the depot-0 split pays nothing.
+        let zero = split_payout(depot_count(100, 100).unwrap(), 69).unwrap();
+        assert_eq!(zero.canner_cents, 0);
+        assert_eq!(zero.driver_cents, 0);
+        assert_eq!(zero.vancan_cents, 0);
     }
 
     fn test_zero_amount() {
