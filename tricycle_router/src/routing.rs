@@ -495,6 +495,37 @@ mod tests {
     }
 
     #[test]
+    fn test_grade_at_threshold_is_kept() {
+        // Grade exactly at the 10% limit with a flat alternative: kept.
+        // The gate fires on grade above the limit, not at it.
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &test_policy(), &ctx(false, 10.0, true));
+        assert!(route.is_feasible);
+    }
+
+    #[test]
+    fn test_grade_exclusion_carries_alternative_warning() {
+        // A steep route excluded in favour of a flat alternative must
+        // say so in its telemetry, not only in its reason code.
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &test_policy(), &ctx(false, 12.0, true));
+        assert!(!route.is_feasible);
+        assert_eq!(route.reason_code, Some("GRADE_EXCLUDED"));
+        assert!(route
+            .warnings
+            .iter()
+            .any(|w| w.contains("alternative exists, route excluded")));
+    }
+
+    #[test]
+    fn test_grade_gate_after_highway_gate() {
+        // Gate order: the highway gate fires before the grade gate, so
+        // a steep highway route with a flat alternative denies
+        // HIGHWAY_DENIED, not GRADE_EXCLUDED.
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &test_policy(), &ctx(true, 12.0, true));
+        assert!(!route.is_feasible);
+        assert_eq!(route.reason_code, Some("HIGHWAY_DENIED"));
+    }
+
+    #[test]
     fn test_prefer_bike_lane() {
         let shared = Edge {
             length_m: 100.0,
