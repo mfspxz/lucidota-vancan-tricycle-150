@@ -2,6 +2,15 @@
 /// Config VANCAN_SPLIT = { canner: 69, driver: 21, vancan: 10 }
 /// All money handled in integer cents. No floats.
 ///
+/// Task 054: feature flag. REAL_PAYOUTS=false today — ledger /
+/// fake money only. No real e-transfer today. The flag exists so
+/// a future real-payment integration has ONE gate to check; while
+/// it is false, no code path may initiate a real transfer.
+/// Flipping it is a deliberate, authorized decision — the test
+/// test_real_payouts_disabled fails on any flip, so it cannot
+/// happen silently.
+pub const REAL_PAYOUTS: bool = false;
+///
 /// Payout ledger (task 052): append-only. No updates or deletes.
 /// A correction is a new entry with a reason — see ledger.rs.
 /// The ledger is the record of what was paid; split_payout is
@@ -314,6 +323,14 @@ mod tests {
         assert_eq!(pay_a.vancan_cents, 9);
         // The estimate never reaches split_payout: there is no
         // parameter for it. The only input is the depot count.
+    }
+
+    #[test]
+    fn test_real_payouts_disabled() {
+        // Task 054: REAL_PAYOUTS=false today. Ledger / fake money
+        // only. No real e-transfer today. This test fails on any
+        // flip, so enabling real payouts is always deliberate.
+        assert!(!REAL_PAYOUTS);
     }
 
     fn test_zero_amount() {
