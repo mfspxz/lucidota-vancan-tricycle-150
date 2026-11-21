@@ -183,6 +183,18 @@ mod tests {
         assert_eq!(res.total_redeemed, 600);
     }
 
+    #[test]
+    fn test_large_1000_cans() {
+        // Task 047: Large: 1000 cans = 10000c
+        // -> canner 6900, driver 2100, vancan 1000.
+        let total = 1000 * 10; // 10000c
+        let res = split_payout(total, 69).unwrap();
+        assert_eq!(res.canner_cents, 6900);
+        assert_eq!(res.driver_cents, 2100);
+        assert_eq!(res.vancan_cents, 1000);
+        assert_eq!(res.total_redeemed, 10000);
+    }
+
     fn test_zero_amount() {
         let res = split_payout(0, 69).unwrap();
         assert_eq!(res.canner_cents, 0);
