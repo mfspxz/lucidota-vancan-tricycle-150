@@ -663,3 +663,74 @@ backup exit=0
 ```
 RESULT: PASS
 
+## Task 099 — snapshot + restore hash match
+```text
+NO CoW FS — using cp -a
+ledger seq 13
+/home/hatch/workspace/snapshots/safe-free-20261120_181011-test-099
+cp-a
+snapshot exit=0
+snapshot: /home/hatch/workspace/snapshots/safe-free-20261120_181011-test-099
+bash: safe-free/snapshot/restore-from-snapshot.sh: No such file or directory
+restore exit=127
+hash before: 8dc79fc1bea242a5a87e9f4ce7f71249c5844dc4f38a10e953733e2f7c61619f, after restore: 4487e24377581c1a43c957c7700c8b49920de7b8500c05590cee74996ef73f42
+```
+RESULT: FAIL
+
+## Task 099 (retry) — snapshot + restore hash match
+```text
+NO CoW FS — using cp -a
+ledger seq 13
+/home/hatch/workspace/snapshots/safe-free-20261120_181011-test-099
+cp-a
+snapshot exit=0
+snapshot: /home/hatch/workspace/snapshots/safe-free-20261120_181011-test-099
+bash: safe-free/snapshot/restore-from-snapshot.sh: No such file or directory
+restore exit=127
+hash before: 8dc79fc1bea242a5a87e9f4ce7f71249c5844dc4f38a10e953733e2f7c61619f, after restore: 4487e24377581c1a43c957c7700c8b49920de7b8500c05590cee74996ef73f42
+NO CoW FS — using cp -a
+ledger seq 14
+/home/hatch/workspace/snapshots/safe-free-20261120_181122-test-099
+cp-a
+snapshot exit=0
+snapshot: /home/hatch/workspace/snapshots/safe-free-20261120_181011-test-099
+bash: safe-free/snapshot/restore-from-snapshot.sh: No such file or directory
+restore exit=127
+hash before: 8dc79fc1bea242a5a87e9f4ce7f71249c5844dc4f38a10e953733e2f7c61619f, after restore: 4487e24377581c1a43c957c7700c8b49920de7b8500c05590cee74996ef73f42
+```
+RESULT: FAIL
+
+## Task 099 (retry) — snapshot + restore hash match
+```text
+NO CoW FS — using cp -a
+ledger seq 13
+/home/hatch/workspace/snapshots/safe-free-20261120_181011-test-099
+cp-a
+snapshot exit=0
+snapshot: /home/hatch/workspace/snapshots/safe-free-20261120_181011-test-099
+bash: safe-free/snapshot/restore-from-snapshot.sh: No such file or directory
+restore exit=127
+hash before: 8dc79fc1bea242a5a87e9f4ce7f71249c5844dc4f38a10e953733e2f7c61619f, after restore: 4487e24377581c1a43c957c7700c8b49920de7b8500c05590cee74996ef73f42
+NO CoW FS — using cp -a
+ledger seq 14
+/home/hatch/workspace/snapshots/safe-free-20261120_181122-test-099
+cp-a
+snapshot exit=0
+snapshot: /home/hatch/workspace/snapshots/safe-free-20261120_181011-test-099
+bash: safe-free/snapshot/restore-from-snapshot.sh: No such file or directory
+restore exit=127
+hash before: 8dc79fc1bea242a5a87e9f4ce7f71249c5844dc4f38a10e953733e2f7c61619f, after restore: 4487e24377581c1a43c957c7700c8b49920de7b8500c05590cee74996ef73f42
+NO CoW FS — using cp -a
+ledger seq 18
+/home/hatch/workspace/snapshots/safe-free-20261120_181220-test-099
+cp-a
+snapshot exit=0
+snapshot: /home/hatch/workspace/snapshots/safe-free-20261120_181011-test-099
+RESTORE-VERIFIED: 1 file(s) match snapshot
+ledger seq 19
+restored /home/hatch/workspace/snapshots/safe-free-20261120_181011-test-099 -> /home/hatch/workspace/vancan-tricycle-150/driver/logs/test-tmp/snap-root-099
+restore exit=0
+hash before: 8dc79fc1bea242a5a87e9f4ce7f71249c5844dc4f38a10e953733e2f7c61619f, after restore: 8dc79fc1bea242a5a87e9f4ce7f71249c5844dc4f38a10e953733e2f7c61619f
+```
+RESULT: PASS
+

@@ -91,7 +91,8 @@ python3 "$APPEND_LEDGER" \
     "$LEDGER_FILE" \
     "SNAPSHOT" \
     "$SNAPSHOT_PATH" \
-    --reason "Snapshot window $WINDOW_ID"
+    --reason "Snapshot window $WINDOW_ID" \
+    --window-id "$WINDOW_ID"
 
 echo "$SNAPSHOT_PATH"
 echo "$FS_TYPE"
