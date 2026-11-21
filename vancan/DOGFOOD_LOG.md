@@ -91,3 +91,10 @@ REVIEW trigger verified: 30% > 20%.
 | Date | Lot ID | SIMULATED | Estimated | Depot | Rejected | Total | Canner (69%) | Driver (21%) | VanCan (10%) | Breaks |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2026-11-20 | SIM-003 | true | 1000c | 700c | 30 items | 700c | 483c | 147c | 70c | REVIEW hold |
+
+**Task 064: SIM RUN 3 FIX.** Run 3's REVIEW hold was the system
+working correctly (30% rejects -> Review -> held, not auto-paid),
+not a break — so there was nothing to fix. No code changed, no
+new features added. The one carried-over limitation (static UIs
+show no live state binding) is still open and still out of scope
+for a fix pass.
