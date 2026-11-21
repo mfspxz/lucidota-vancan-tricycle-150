@@ -34,6 +34,10 @@ ACTIONS = {
     # These are filesystem-attribute changes, NOT snapshots — the
     # 106 executor logged them as SNAPSHOT, which is wrong data.
     "CHATTR_PROTECT", "CHATTR_UNPROTECT",
+    # Task 111 (gate fix): read-only bind mount / unmount events.
+    # The 111 executor logged these as QUARANTINE / RESTORE —
+    # also wrong data. A mount is not a quarantine.
+    "MOUNT_PROTECT", "MOUNT_UNPROTECT",
 }
 GENESIS = "0" * 64
 SHA_RE = re.compile(r"^[a-f0-9]{64}$")

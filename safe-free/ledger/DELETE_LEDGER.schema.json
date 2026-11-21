@@ -72,7 +72,9 @@
         "SPARE_LIST_REMOVE",
         "SPARE_LIST_UPGRADE_V2",
         "CHATTR_PROTECT",
-        "CHATTR_UNPROTECT"
+        "CHATTR_UNPROTECT",
+        "MOUNT_PROTECT",
+        "MOUNT_UNPROTECT"
       ],
       "description": "The specific safe-free action performed"
     },

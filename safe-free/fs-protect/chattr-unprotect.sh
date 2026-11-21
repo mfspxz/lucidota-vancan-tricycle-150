@@ -39,42 +39,16 @@ if [[ $EUID -ne 0 ]]; then
     exit 1
 fi
 
-# Parse window-id
-WINDOW_ID=""
-while [[ $# -gt 0 ]]; do
-    case "$1" in
-        --window-id)
-            WINDOW_ID="$2"
-            shift 2
-            ;;
-        *)
-            break
-            ;;
-    esac
-done
-
-if [[ -z "$WINDOW_ID" ]]; then
-    echo "ERROR: --window-id <id> is required for unprotection." >&2
-    echo "Usage: $0 --window-id <id> [path ...]" >&2
-    exit 1
-fi
-
-# Store remaining arguments as paths
-PATHS=("$@")
-# Remove the --window-id and its value from the PATHS array if they were there
-# (since we processed them in the while loop, we just need to handle the shift)
-# Actually, the while loop above consumes --window-id and its arg. 
-# We need to re-evaluate the arguments to capture the paths.
-set -- "${PATHS[@]}" 
-# But wait, the while loop already shifted. Let's fix the argument parsing.
-# Re-parsing properly:
-set -- "$@" # Reset to original args
+# Parse arguments: --window-id <id> is required (task 108: no
+# unprotect without a window), the rest are paths. Single parse
+# pass — the 108 executor left a doubled parse with
+# thinking-out-loud comments; cleaned at the 096-112 gate.
 WINDOW_ID=""
 TARGET_PATHS=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --window-id)
-            WINDOW_ID="$2"
+            WINDOW_ID="${2:?--window-id requires a value}"
             shift 2
             ;;
         *)
@@ -86,13 +60,15 @@ done
 
 if [[ -z "$WINDOW_ID" ]]; then
     echo "ERROR: --window-id <id> is required for unprotection." >&2
+    echo "Usage: $0 --window-id <id> [path ...]" >&2
     exit 1
 fi
 
 log_unprotect() {
     local path="$1" attr="$2"
     if ! python3 "$APPEND_LEDGER" "$LEDGER" "CHATTR_UNPROTECT" "$path" \
-        --reason "Removed chattr $attr via chattr-unprotect.sh (Window: $WINDOW_ID)"; then
+        --reason "Removed chattr $attr via chattr-unprotect.sh" \
+        --window-id "$WINDOW_ID"; then
         echo "HALT: chattr $attr removed from $path but the ledger append FAILED." >&2
         echo "HALT: The unprotection is unlogged — GAP_DECLARE this before proceeding." >&2
         exit 1
