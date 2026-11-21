@@ -1,0 +1,71 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "scenario": "C",
+        "description": "Tricycle GIS Scenario C - Multi-stop route export",
+        "status": "SIMULATED",
+        "sequence": [1, 2, 3, 4]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-123.1207, 49.2827],
+          [-123.1250, 49.2850],
+          [-123.1300, 49.2800],
+          [-123.1150, 49.2750]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "stop_id": 1,
+        "type": "start",
+        "scenario": "C"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1207, 49.2827]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "stop_id": 2,
+        "type": "waypoint",
+        "scenario": "C"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1250, 49.2850]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "stop_id": 3,
+        "type": "waypoint",
+        "scenario": "C"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1300, 49.2800]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "stop_id": 4,
+        "type": "end",
+        "scenario": "C"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1150, 49.2750]
+      }
+    }
+  ]
+}
