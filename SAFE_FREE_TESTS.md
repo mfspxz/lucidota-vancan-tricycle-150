@@ -1163,3 +1163,10 @@ exit=1
 ```
 RESULT: PASS
 
+## Task 148 — chaos 3: unset var denied via set -u
+```text
+bash: line 1: UNSET_VAR_XYZ: unbound variable
+exit=127
+```
+RESULT: PASS
+
