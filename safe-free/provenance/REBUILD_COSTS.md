@@ -8,7 +8,7 @@ verifies the spare list matches this table — no silent mismatch.
 | --- | --- | --- | --- | --- |
 | remediator-build | 9999 | NEVER | `CARGO_BUILD_JOBS=2 CARGO_TARGET_DIR=~/workspace/organelle/factory/shared-target/remediator-build cargo test` (found at 116) | `remediator.provenance.json` |
 | mongo-atlas | 31 | HIGH | UNKNOWN_NEEDS_USER | none yet (created by the 120 rebuild) |
-| oq1-composed-regression | 9999 | NEVER | NEVER | none |
+| oq1-composed-regression | 9999 | NEVER | `CARGO_TARGET_DIR=~/workspace/organelle/factory/shared-target/oq1-composed-regression cargo test` in either unit worktree (found at 122) | none |
 | fed-tools | 9999 | NEVER | NEVER | none |
 | losttech-w2-j1-bench | 9999 | NEVER | NEVER | none |
 | losttech-w4-j2 | 9999 | NEVER | NEVER | none |
@@ -27,10 +27,14 @@ verifies the spare list matches this table — no silent mismatch.
   live spare list still says `rebuild_cmd: NEVER` for
   remediator-build — STALE; task 130 reconciles it via
   `update_spare_list.sh`.
-- **OQ-1 + the 4 live benches: 9999/NEVER.** No rebuild
-  command is known for any of them; the class means "do not
-  free, do not attempt a rebuild" — the cost is the absence
-  of a rebuild path, not a measured duration.
+- **OQ-1: command FOUND at 122** (the factory worker's
+  per-job target-dir command, proven from assignment.json +
+  worker.py). Cost still 9999/NEVER — unmeasured; the
+  spare list still says NEVER and task 130 reconciles it.
+- **The 4 live benches: 9999/NEVER.** No rebuild command
+  is known for any of them; the class means "do not free,
+  do not attempt a rebuild" — the cost is the absence of a
+  rebuild path, not a measured duration.
 
 ## Timing protocol (for any future measured rebuild)
 1. Start timer: `START=$(date +%s)` + UTC ISO timestamp.
