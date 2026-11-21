@@ -231,3 +231,13 @@ Runs 5, 6, 7, each checked against the task's four questions:
 - Canner 69% every time: YES. The config is 69% per lot in every
   run (realized: 68.96% on 480c, 68.77% on 333c, 69.00% on 5000c
   — flooring, by design per task 043).
+
+**Task 074: SIM RUN 8 NOT NEEDED.** The 073 verdict was CLEAN:
+runs 5, 6, 7 are 3 clean in a row, so the "3 clean in a row"
+condition is already met and no Sim Run 8 is required. No
+specific break remains to fix: run 4's cancel break was fixed
+at 066, and the carried-over UI limitation (static UIs, no live
+state) is a feature gap, not a run break. No code changed.
+(Written by the orchestrator in a /tmp clone during the
+Nov 20-21 disk outage — the driver could not run while /home
+writes were down; this commit is carried to R2 as a bundle.)
