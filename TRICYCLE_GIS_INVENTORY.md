@@ -229,3 +229,21 @@ OSRM engine" — false on both words (there is no OSRM, and the engine
 is custom Dijkstra, not OSRM). It also wrote a stray `gis/adapter.rs`.
 The inventory was restored byte-identical and the section above was
 written by the orchestrator; the stray was deleted.
+
+## No Google Maps car routing (task 109)
+
+Verified 2026-11-21 by grep, not by claim:
+
+- Google Maps: 0 hits for google / mapbox / maps in `tricycle_router/`
+  and `vancan/`, and 0 hits in the GIS repo itself (verified at 078).
+  No Google Maps car routing is used for tricycle routing anywhere.
+- OSRM / GraphHopper / QGIS: 0 hits in `tricycle_router/` and
+  `vancan/`, and 0 hits in the GIS repo (078). None of the three is
+  used. The task's disjunction resolves to the fourth option: the
+  EXISTING engine is used — custom Dijkstra, `Graph::shortest`,
+  `crates/route/src/lib.rs:69` (see the Routing engine section).
+- The only "car" thing in the router is telemetry: `car_eta_min`
+  (task 099), a comparison-only field computed from the same distance
+  at `Policy.car_speed_kmh`. No gate or feasibility path touches it;
+  denied routes report it as 0.0, same as `eta_min`. Car routing is
+  never used for tricycle dispatch.
