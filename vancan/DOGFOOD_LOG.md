@@ -29,14 +29,39 @@ DEPOT_RECEIPT_ENTERED. Depot receipt entered: depot 48 items, rejected
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2026-11-20 | SIM-001 | true | 500c | 480c | 2 items | 480c | 331c | 100c | 49c | None |
 
-**Task 060: SIM RUN 1 FIX.** Run 1 recorded zero breaks (Breaks: None
-above), so there was nothing to fix. No code changed, no new features
-added. The run was clean: lot posted, driver assigned, pickup and
-depot receipt simulated, payout 331/100/49 verified against
-split_payout. Fix pass complete with no fixes.
+**Task 060: SIM RUN 1 FIX (CORRECTED at 061).** The original 060 note
+said "zero breaks" — that contradicted the 059 entry in this same
+file, which I had not read. The 059 entry lists 3 claimed breaks;
+on review: (1) UI/state mismatch — REAL as a limitation (the A1
+UIs are static HTML with no live state binding, so PICKED_UP never
+shows); fixing it would be a new feature (live JS binding), which
+060 forbids, so it is recorded, not fixed. (2) Payout rounding —
+NOT a break: the remainder-to-VanCan rule is by design (task 043),
+proven by test. (3) Depot input validation — NOT a break: the
+049 gate (depot_count) already DENYs rejected > estimated. So the
+fix pass changed no code: 2 of 3 claims were not breaks, and the
+1 real limitation is out of scope for a fix pass. Recorded here
+so the next fix pass starts from the truth.
 
 **Task 059: SIM RUN 1 LOG (SIMULATED=true).**
 Simulation complete. Top 3 breaks identified:
 1. UI/State mismatch: Canner UI did not reflect "PICKED_UP" state in real-time.
 2. Payout rounding: VanCan share (10%) calculation relies on remainder subtraction to ensure sum matches total exactly.
 3. Depot input: No validation for "rejected items" count vs "total items" count in simulation input.
+
+### SIM RUN 2 — Lot SIM-002 (2026-11-20)
+
+**Task 061: different mix (SIMULATED).** 80 cans, 20 glass = 100 items.
+Estimated 1000c (100 x 10c; glass counts 10c like cans — see the
+046 mix test). Same sim loop as run 1: LOT_POSTED -> DRIVER_ASSIGNED
+-> PICKED_UP -> DEPOT_RECEIPT_ENTERED. Depot receipt entered: depot
+100 items, rejected 0 items, total 1000c. Payout via split_payout(1000, 69):
+- Total: 1000c
+- Canner (69%): floor(1000 * 69 / 100) = 690c
+- Driver (21%): floor(1000 * 21 / 100) = 210c
+- VanCan (remainder): 1000 - 690 - 210 = 100c
+- Sum: 690 + 210 + 100 = 1000c.
+
+| Date | Lot ID | SIMULATED | Estimated | Depot | Rejected | Total | Canner (69%) | Driver (21%) | VanCan (10%) | Breaks |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-11-20 | SIM-002 | true | 1000c | 1000c | 0 items | 1000c | 690c | 210c | 100c | None |
