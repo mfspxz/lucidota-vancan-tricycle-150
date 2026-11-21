@@ -16,6 +16,13 @@ pub struct Policy {
     pub min_battery_pct: u32,
     /// Maximum load in kg. Above this, DENY.
     pub max_load_kg: u32,
+    /// Battery pct below which a long trip requires a swap or charging
+    /// stop. The energy gate fires only when battery is below this AND
+    /// distance is above swap_distance_km.
+    pub swap_battery_pct: u32,
+    /// Distance in km above which a low battery requires a swap or
+    /// charging stop. Short trips on a low battery are allowed.
+    pub swap_distance_km: f64,
     /// Battery drain pct per km on flat ground.
     pub drain_per_km_flat_pct: f64,
     /// Battery drain pct per km uphill.
@@ -140,6 +147,27 @@ pub mod oracle_gates {
             GateVerdict::Allow
         }
     }
+
+    /// Oracle gate for low battery on a long trip: battery below the
+    /// swap threshold AND distance above the swap distance is DENYed —
+    /// the rider needs a swap or charging stop first. Either condition
+    /// alone is allowed: a short trip on a low battery is fine, and a
+    /// long trip on a full battery is fine. Both thresholds arrive as
+    /// parameters (Policy.swap_battery_pct and Policy.swap_distance_km
+    /// at the call site). Boundaries are exact: battery equal to the
+    /// threshold, or distance equal to it, is allowed.
+    pub fn energy_gate(
+        battery_pct: u32,
+        distance_km: f64,
+        swap_battery_pct: u32,
+        swap_distance_km: f64,
+    ) -> GateVerdict {
+        if battery_pct < swap_battery_pct && distance_km > swap_distance_km {
+            GateVerdict::Deny("SWAP_REQUIRED")
+        } else {
+            GateVerdict::Allow
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Clone)]
@@ -217,6 +245,20 @@ pub fn route_tricycle(
     let dx = (origin.0 - destination.0).abs();
     let dy = (origin.1 - destination.1).abs();
     let distance_km = (dx + dy) * 111.0;
+    // Oracle gate (energy): low battery AND long trip is DENYed — a
+    // swap or charging stop is required first.
+    if let oracle_gates::GateVerdict::Deny(reason) = oracle_gates::energy_gate(
+        battery_pct,
+        distance_km,
+        policy.swap_battery_pct,
+        policy.swap_distance_km,
+    ) {
+        warnings.push(
+            "battery below swap threshold on a long trip; swap or charging stop required"
+                .to_string(),
+        );
+        return denied(reason, distance_km, 0.0, warnings);
+    }
     let eta_min = if policy.cruise_speed_kmh > 0.0 {
         distance_km / policy.cruise_speed_kmh * 60.0
     } else {
@@ -262,6 +304,8 @@ mod tests {
         Policy {
             min_battery_pct: 10,
             max_load_kg: 200,
+            swap_battery_pct: 20,
+            swap_distance_km: 5.0,
             drain_per_km_flat_pct: 1.0,
             drain_per_km_uphill_pct: 3.0,
             cruise_speed_kmh: 20.0,
@@ -293,8 +337,9 @@ mod tests {
     #[test]
     fn test_insufficient_energy() {
         // Manhattan dist: 0.2 deg x 111 = 22.2 km. Drain 1.0%/km = 22.2%.
-        // Battery offered is 15%.
-        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 100, 15, &test_policy(), &ctx(false, 0.0, false));
+        // Battery 21% is above the 20% swap threshold (so the swap gate
+        // does not fire) but below the 22.2% drain.
+        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 100, 21, &test_policy(), &ctx(false, 0.0, false));
         assert!(!route.is_feasible);
         assert_eq!(route.reason_code, Some("INSUFFICIENT_ENERGY"));
     }
@@ -511,5 +556,60 @@ mod tests {
             oracle_gates::load_gate(199, 200),
             oracle_gates::GateVerdict::Allow
         );
+    }
+
+    #[test]
+    fn test_energy_gate_denies_low_battery_long_trip() {
+        assert_eq!(
+            oracle_gates::energy_gate(15, 6.0, 20, 5.0),
+            oracle_gates::GateVerdict::Deny("SWAP_REQUIRED")
+        );
+    }
+
+    #[test]
+    fn test_energy_gate_allows_low_battery_short_trip() {
+        assert_eq!(
+            oracle_gates::energy_gate(15, 4.0, 20, 5.0),
+            oracle_gates::GateVerdict::Allow
+        );
+    }
+
+    #[test]
+    fn test_energy_gate_allows_full_battery_long_trip() {
+        assert_eq!(
+            oracle_gates::energy_gate(25, 6.0, 20, 5.0),
+            oracle_gates::GateVerdict::Allow
+        );
+    }
+
+    #[test]
+    fn test_energy_gate_boundaries_are_allowed() {
+        // Battery equal to the threshold, or distance equal to it, is
+        // allowed — the gate fires on < and > only.
+        assert_eq!(
+            oracle_gates::energy_gate(20, 6.0, 20, 5.0),
+            oracle_gates::GateVerdict::Allow
+        );
+        assert_eq!(
+            oracle_gates::energy_gate(15, 5.0, 20, 5.0),
+            oracle_gates::GateVerdict::Allow
+        );
+    }
+
+    #[test]
+    fn test_route_denies_low_battery_long_trip_with_swap_reason() {
+        // 0.05 degrees ≈ 5.55 km; battery 15 is above the 10% floor but
+        // below the 20% swap threshold, so SWAP_REQUIRED fires.
+        // Signature order: (origin, destination, load_kg, battery_pct).
+        let route = route_tricycle(
+            (0.0, 0.0),
+            (0.05, 0.0),
+            50,
+            15,
+            &test_policy(),
+            &ctx(false, 0.0, false),
+        );
+        assert!(!route.is_feasible);
+        assert_eq!(route.reason_code, Some("SWAP_REQUIRED"));
     }
 }
