@@ -1142,3 +1142,24 @@ DENY: Path(s) overlap spare entries: /home/hatch/workspace/organelle/factory/sha
 ```
 RESULT: PASS
 
+## Task 147 — chaos 2
+```text
+Error: --quarantine requires a path argument.
+exit=1
+```
+RESULT: FAIL
+
+## Task 147 (retry) — chaos 2
+```text
+Error: --quarantine requires a path argument.
+exit=1
+```
+RESULT: FAIL
+
+## Task 147 (retry) — chaos 2: empty var denied, / untouched
+```text
+DENY: Empty path — refusing to quarantine (unset/empty var)
+exit=1
+```
+RESULT: PASS
+
