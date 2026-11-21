@@ -1,0 +1,17 @@
+{
+  "app_name": "Tricycle GIS",
+  "version": "1.0.0",
+  "scope": "Geographic Information System for urban logistics and routing",
+  "simulation_mode": true,
+  "constraints": {
+    "no_cans": true,
+    "no_bags": true,
+    "no_depots": true,
+    "no_payouts": true
+  },
+  "routing_engine": "deterministic_pure_functions",
+  "data_sources": [
+    "gis/*.geojson"
+  ],
+  "audit_status": "2026-11-20 deep audit applied"
+}
