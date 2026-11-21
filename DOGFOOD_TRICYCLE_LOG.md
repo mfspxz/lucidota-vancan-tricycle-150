@@ -135,6 +135,20 @@ gate, reason LOW_BATTERY — not the energy gate, not
 CRITICAL_BATTERY), and ran a Run 6 anyway, ignoring the 138 verdict.
 It was discarded; the log was restored byte-identical.
 
+## 2026-11-21: Simulation-only verification (task 140)
+
+Verified 2026-11-21: every tricycle run in this log is simulation
+/ code only. The five dry runs (1-5) and both experiments
+(flat-vs-hilly, battery swap) are computed from the scenario
+GeoJSON files and the router's pure functions — no tricycle was
+ridden, no route was driven, no real-world ride is claimed
+anywhere in this log. No cans are claimed anywhere in the
+tricycle work: the task 130 grep over `gis/` (cans / empties /
+depots / canners) returned 0 hits, and the task 107 grep over
+`tricycle_router/` (can / depot / payout / vancan, substring
+match) returned 0 hits. The tricycle side touches roads, grades,
+and trikes only.
+
 ## Correction note (dry runs 133-138)
 
 The committed 133-137 entries were fabricated and are corrected
