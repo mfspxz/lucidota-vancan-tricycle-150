@@ -179,3 +179,9 @@ the same value as test_333c:
 | Date | Lot ID | SIMULATED | Estimated | Depot | Rejected | Total | Canner (69%) | Driver (21%) | VanCan (10%) | Breaks |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2026-11-20 | SIM-006 | true | 333c | 333c | 0 items | 333c | 229c | 69c | 35c | None |
+
+**Task 070: SIM RUN 6 FIX.** Run 6 recorded zero breaks (Breaks:
+None) — the rounding verification passed, floor math + exact sum
+worked as designed. No code changed, no new features added. The
+carried-over UI limitation (static UIs, no live state) is still
+open.
