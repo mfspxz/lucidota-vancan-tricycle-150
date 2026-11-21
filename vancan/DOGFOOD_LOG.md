@@ -215,3 +215,19 @@ check_lot_size_limit function — nothing gates lot size).
 None) — the 5000c split verified exact and the UI format check
 passed. No code changed, no new features added. The carried-over
 UI limitation (static UIs, no live state) is still open.
+
+**Task 073: LAST-3-RUNS CHECK.** Verdict: CLEAN — no Sim Run 8.
+Runs 5, 6, 7, each checked against the task's four questions:
+- 0 payout errors: YES. Every split in runs 5–7 sums exactly
+  (run 5: 331/100/49 x2; run 6: 229/69/35; run 7: 3450/1050/500).
+  No gate fired wrongly in any run.
+- 0 lost lots: YES. All four lots (SIM-005A, SIM-005B, SIM-006,
+  SIM-007) are in this log with full state transitions recorded.
+  (Run 4's SIM-004 was stuck pre-fix; the 066 Cancel event
+  unblocked it, so it is not lost either.)
+- 0 double-assignments: YES. The 030 gate DENYs a driver with an
+  active lot from taking another; run 5 ran sequentially because
+  of it. No lot was assigned to two drivers.
+- Canner 69% every time: YES. The config is 69% per lot in every
+  run (realized: 68.96% on 480c, 68.77% on 333c, 69.00% on 5000c
+  — flooring, by design per task 043).
