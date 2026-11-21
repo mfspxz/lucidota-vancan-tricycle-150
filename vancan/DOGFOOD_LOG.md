@@ -98,3 +98,24 @@ not a break — so there was nothing to fix. No code changed, no
 new features added. The one carried-over limitation (static UIs
 show no live state binding) is still open and still out of scope
 for a fix pass.
+
+### SIM RUN 4 — Lot SIM-004 (2026-11-20)
+
+**Task 065: driver cancels mid-pickup (SIMULATED).** Lot SIM-004:
+60 cans, 0 plastic, 0 glass = 60 items, estimated 600c. Driver A
+assigned (LOT_POSTED -> DRIVER_ASSIGNED via Assign). Driver A then
+cancels mid-pickup (simulated). REASSIGN FAILED — the state machine
+has NO cancel path: StateEvent has no Cancel variant, and the
+machine's rule is "no returning to previous states", so there is
+no legal transition back to LOT_POSTED. Re-assigning the lot is
+also DENY'd (transition(DriverAssigned, Assign) is illegal — the
+lot is already assigned). The lot is stuck in DRIVER_ASSIGNED, and
+the 030 gate means driver A keeps holding it and cannot take
+another lot either. Reassign time: N/A — reassign never completed.
+No payout computed (lot never reached the depot). This is a REAL
+break, flagged for the 066 fix pass: the state machine needs a
+Cancel event (DriverAssigned -> LotPosted) for reassign to exist.
+
+| Date | Lot ID | SIMULATED | Estimated | Depot | Rejected | Total | Canner (69%) | Driver (21%) | VanCan (10%) | Breaks |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-11-20 | SIM-004 | true | 600c | — | — | — | — | — | — | No cancel path — reassign FAILED
