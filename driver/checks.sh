@@ -161,7 +161,12 @@ case "$N" in
   114) need_file safe-free/provenance/record_provenance.py; need_grep safe-free/provenance/record_provenance.py "inputs_hash"; need_grep safe-free/provenance/record_provenance.py "output_hash"; need_test 114 "PASS";;
   115) need_file safe-free/provenance/provenance.schema.json; valid_json safe-free/provenance/provenance.schema.json; need_grep safe-free/provenance/provenance.schema.json "source_commit"; need_grep safe-free/provenance/provenance.schema.json "toolchain";;
   116) need_file safe-free/provenance/remediator-rebuild.md; need_grep safe-free/provenance/remediator-rebuild.md "rebuild_cmd";;
-  117) need_file safe-free/provenance/remediator.provenance.json; valid_json safe-free/provenance/remediator.provenance.json; need_grep safe-free/provenance/remediator.provenance.json "output_hash"; need_grep safe-free/provenance/remediator.provenance.json "LOST";;
+  117) need_file safe-free/provenance/remediator.provenance.json; valid_json safe-free/provenance/remediator.provenance.json; need_grep safe-free/provenance/remediator.provenance.json "output_hash"; grep -Eq '"output_hash": "[a-f0-9]{64}"' safe-free/provenance/remediator.provenance.json || fail "task 117: output_hash is not a 64-hex hash — the build output EXISTS (445M, rebuilt Nov 20), so LOST is wrong; the old check forced LOST unconditionally (fixed at the 117 repair, see commit)";;
+  # NOTE (117 repair): the original 117 check grepped for "LOST"
+  # unconditionally, but the task text is conditional ("if build
+  # output still exists, else LOST") and the output DOES exist —
+  # the check forced a false LOST into the JSON. Fixed to require
+  # a real 64-hex hash.
   118) need_file safe-free/provenance/mongo-atlas-rebuild.md; need_grep safe-free/provenance/mongo-atlas-rebuild.md "rebuild_cmd";;
   119) need_grep safe-free/provenance/mongo-atlas-rebuild.md "git log"; need_grep safe-free/provenance/mongo-atlas-rebuild.md "intact";;
   120) need_grep safe-free/provenance/mongo-atlas-rebuild.md "PREP"; need_grep safe-free/provenance/mongo-atlas-rebuild.md "timer";;
