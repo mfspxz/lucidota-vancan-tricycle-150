@@ -105,6 +105,17 @@ mod tests {
     }
 
     #[test]
+    #[test]
+    fn test_zero_cans() {
+        // Task 042: 0 cans -> 0,0,0. No crash.
+        let total = 0 * 10;
+        let res = split_payout(total, 69).unwrap();
+        assert_eq!(res.canner_cents, 0);
+        assert_eq!(res.driver_cents, 0);
+        assert_eq!(res.vancan_cents, 0);
+        assert_eq!(res.total_redeemed, 0);
+    }
+
     fn test_zero_amount() {
         let res = split_payout(0, 69).unwrap();
         assert_eq!(res.canner_cents, 0);
