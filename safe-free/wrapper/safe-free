@@ -253,19 +253,38 @@ tree_hash() {
     fi
 }
 
-# snapshot_check: fail-closed. A snapshot <24h old must exist in
-# ~/workspace/snapshots/ (Spec E naming safe-free-<ts>-<window_id>).
-# Root-matching is deferred to task 096+ (snapshot.sh records the root
-# it covers); until then, ANY recent snapshot satisfies the check.
+# snapshot_check: fail-closed. A snapshot <24h old must exist that
+# COVERS the given path — its recorded root (from the metadata
+# sidecar snapshot.sh writes, task 100) must be the path itself or
+# an ancestor of it. A snapshot of another root does not count, and
+# a snapshot dir with no sidecar does not count (the old empty
+# fixture dirs from tasks 057/087 would not pass this check).
+# The snapshot itself must still exist. Usage: snapshot_check <path>
 snapshot_check() {
+    local path="${1:?path required}"
     if [[ ! -d ~/workspace/snapshots ]]; then
         echo "DENY: Run snapshot.sh first (no snapshots directory)" >&2
         return 1
     fi
-    if find ~/workspace/snapshots -maxdepth 1 -type d -mmin -1440 -name 'safe-free-*' | grep -q .; then
-        return 0
-    fi
-    echo "DENY: Run snapshot.sh first (no snapshot from the last 24h)" >&2
+    local meta root snap_path
+    local -a fields
+    while IFS= read -r -d '' meta; do
+        mapfile -t fields < <(python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(d.get('root','')); print(d.get('snapshot_path',''))" "$meta" 2>/dev/null) || continue
+        root="${fields[0]:-}"; snap_path="${fields[1]:-}"
+        [[ -n "$root" && -n "$snap_path" ]] || continue
+        if [[ "$path" == "$root" || "$path" == "$root"/* ]]; then
+            # Snapshot must still exist. A "@" in the path means a
+            # zfs dataset (checked via zfs list — fails closed here,
+            # where zfs is not installed); anything else is a dir.
+            if [[ "$snap_path" == *"@"* ]]; then
+                command -v zfs >/dev/null 2>&1 && zfs list "$snap_path" >/dev/null 2>&1 || continue
+            else
+                [[ -e "$snap_path" ]] || continue
+            fi
+            return 0
+        fi
+    done < <(find ~/workspace/snapshots -maxdepth 1 -type f -mmin -1440 -name 'safe-free-*.meta.json' -print0 2>/dev/null)
+    echo "DENY: Run snapshot.sh first (no snapshot from the last 24h for this root)" >&2
     return 1
 }
 
@@ -347,7 +366,7 @@ do_quarantine() {
         echo "HALT: Source does not exist: $src" >&2
         exit 1
     fi
-    if ! snapshot_check; then
+    if ! snapshot_check "$src"; then
         exit 1
     fi
     mkdir -p "$QUARANTINE_DIR"
@@ -759,6 +778,11 @@ case "$COMMAND" in
             exit 1
         fi
         HD_ORIG="$(ledger_original_path "$HD_ID")" || { echo "DENY: No ledger entry for quarantine id $HD_ID" >&2; exit 1; }
+        # Task 100: a hard delete also needs a <24h snapshot covering
+        # the original path — same gate as quarantine.
+        if ! snapshot_check "$HD_ORIG"; then
+            exit 1
+        fi
         if ! recheck_spare "$HD_ORIG"; then
             exit 1
         fi

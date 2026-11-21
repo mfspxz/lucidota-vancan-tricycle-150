@@ -42,8 +42,18 @@ fi
 ROOT_PATH="${ROOT_PATH:?ROOT_PATH must be set}"
 LEDGER_FILE="${LEDGER_FILE:?LEDGER_FILE must be set}"
 
+# Canonicalize the root: the metadata sidecar records it, and the
+# wrapper matches it against canonicalized paths — a relative root
+# would never match (proven at task 100: --root driver/logs/test-tmp
+# recorded literally and the same-root check DENY'd a covered path).
+ROOT_PATH="$(realpath "$ROOT_PATH" 2>/dev/null)" || { echo "DENY: root does not exist: $ROOT_PATH" >&2; exit 1; }
+
 SNAPSHOT_BASE="${HOME}/workspace/snapshots"
-SNAPSHOT_PATH="${SNAPSHOT_BASE}/safe-free-$(date +%Y%m%d_%H%M%S)-${WINDOW_ID}"
+# One timestamp for the dir name AND the metadata sidecar, so the
+# wrapper can pair them (task 100).
+TS="$(date +%Y%m%d_%H%M%S)"
+SNAPSHOT_PATH="${SNAPSHOT_BASE}/safe-free-${TS}-${WINDOW_ID}"
+META_PATH="${SNAPSHOT_BASE}/safe-free-${TS}-${WINDOW_ID}.meta.json"
 
 mkdir -p "$SNAPSHOT_BASE"
 
@@ -85,13 +95,32 @@ else
     fi
 fi
 
+# Write the metadata sidecar (task 100): the wrapper's same-root
+# snapshot check reads `root` from here. The sidecar lives next to
+# the snapshot (not inside it — a btrfs read-only snapshot cannot
+# be written into, and a zfs snapshot is not a directory at all).
+python3 - "$META_PATH" "$SNAPSHOT_PATH" "$ROOT_PATH" "$WINDOW_ID" "$FS_TYPE" <<'PYEOF'
+import json, sys
+from datetime import datetime, timezone
+meta_path, snap_path, root, window_id, fs_type = sys.argv[1:6]
+meta = {
+    "snapshot_path": snap_path,
+    "root": root,
+    "window_id": window_id,
+    "created_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+    "fs_type": fs_type,
+}
+with open(meta_path, "w") as f:
+    json.dump(meta, f, indent=2)
+PYEOF
+
 # Wire to ledger: Append SNAPSHOT entry (absolute tool path — the
 # script must work from any CWD, not only the repo root).
 python3 "$APPEND_LEDGER" \
     "$LEDGER_FILE" \
     "SNAPSHOT" \
     "$SNAPSHOT_PATH" \
-    --reason "Snapshot window $WINDOW_ID" \
+    --reason "Snapshot window $WINDOW_ID root $ROOT_PATH" \
     --window-id "$WINDOW_ID"
 
 echo "$SNAPSHOT_PATH"

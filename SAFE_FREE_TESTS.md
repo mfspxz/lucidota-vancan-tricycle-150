@@ -734,3 +734,28 @@ hash before: 8dc79fc1bea242a5a87e9f4ce7f71249c5844dc4f38a10e953733e2f7c61619f, a
 ```
 RESULT: PASS
 
+## Task 100 — no snapshot denies quarantine
+```text
+Usage: safe-free [--quarantine <path>] [--hard-delete <quarantine-id>] [--root <path>]
+  --quarantine <path>     Move path to quarantine
+  --hard-delete <id>      Hard delete from quarantine after TTL
+  --root <path>           Root to check for snapshots (default: /home/hatch/workspace/organelle/factory/shared-target)
+exit=1
+```
+RESULT: DENY
+
+## Task 100 (retry) — no snapshot denies quarantine
+```text
+Usage: safe-free [--quarantine <path>] [--hard-delete <quarantine-id>] [--root <path>]
+  --quarantine <path>     Move path to quarantine
+  --hard-delete <id>      Hard delete from quarantine after TTL
+  --root <path>           Root to check for snapshots (default: /home/hatch/workspace/organelle/factory/shared-target)
+exit=1
+Path                                               Size       Cost_Min        Cost_Class      Rebuild_Cmd                    Spare_Check
+-------------------------------------------------- ---------- --------------- --------------- ------------------------------ ----------
+/tmp/safe-free-test-100                            4.0K       UNKNOWN         UNKNOWN         UNKNOWN_NEEDS_USER             NO        
+DENY: Run snapshot.sh first (no snapshot from the last 24h for this root)
+exit=1
+```
+RESULT: DENY
+
