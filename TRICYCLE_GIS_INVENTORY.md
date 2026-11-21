@@ -187,3 +187,19 @@ items — a "disconnected routing engine", unenforced zone definitions,
 unmapped profile attributes — and claimed a grep was performed
 2026-11-20. The real grep returns 0 markers in live code. None of the
 five items exist as stated. Corrected from direct reads above.
+
+## What the app is FOR (task 083)
+
+The tricycle GIS app exists to route pedicabs: get a trike from A to B
+on roads a trike can actually ride, flat where possible, no highways.
+It is NOT cans, NOT empties, NOT depots — it never touches the
+bottle-return side, it only knows roads, grades, and trikes.
+
+CORRECTION NOTE (task 083): the executor's attempt 1 wiped the whole
+189-line inventory down to one sentence about "managing geographic
+zones and asset locations" and "inventory distribution" — wrong on
+both counts (the app routes pedicabs, it does not track assets or
+inventory), and it failed the task's own check (no "NOT cans").
+Attempt 2 died on a NIM API disconnect (RemoteDisconnected) before
+any apply. The inventory was restored byte-identical and the two
+sentences above were written by the orchestrator.
