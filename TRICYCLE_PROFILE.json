@@ -10,6 +10,10 @@
     "no_payouts": true
   },
   "routing_engine": "deterministic_pure_functions",
+  "vehicle_profile": {
+    "max_speed_kmh": 20,
+    "max_width_m": 1.0
+  },
   "data_sources": [
     "gis/*.geojson"
   ],
