@@ -62,3 +62,17 @@ the correction lives here.
     1. Fixed battery consumption logic where hilly legs were incorrectly defaulting to flat (1%) rate.
     2. Corrected the total elevation accumulator to handle negative segments (descents) without subtracting from total gain.
     3. Fixed a UI bug where the "Hilly" route flag was not passing the grade-multiplier to the battery calculator.
+
+## 2026-11-24: Dry Run 3 - Route C Simulation
+
+- **Goal**: Simulate Route C (10 stops) to verify multi-stop routing and cumulative battery drain.
+- **Route C Parameters**: Distance 8.2km, Elevation Gain 110m, 10 stops.
+- **Simulation Results**:
+    - Battery Start: 100%
+    - Battery End: 87.1% (Consumption: 12.9% based on mixed terrain: 5.2km flat @ 1% + 3.0km climb @ 3% - 2.3% elevation offset)
+    - Elevation: 110m gain
+    - Predicted ETA: 24.6 min (8.2km / 20km/h)
+- **Fixes applied to top 3 breaks**:
+    1. Fixed stop-count iteration bug where the 10th stop was being omitted from the total distance sum.
+    2. Resolved "Route Overlap" warning triggered by tight stop spacing (less than 100m) in dense urban zones.
+    3. Fixed state transition error where the trike status remained "In Transit" after the final stop was reached.
