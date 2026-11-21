@@ -845,3 +845,10 @@ Not all live bench dirs are +i (builds may be live) — documented, not forced.
 ```
 RESULT: BLOCKED
 
+## Task 114 — record provenance dummy
+```text
+ledger seq 36
+exit=0
+```
+RESULT: PASS
+
