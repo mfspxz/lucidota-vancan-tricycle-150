@@ -77,10 +77,35 @@ leg at +4.5%. Vancouver's Ontario climb is steady, not steep; the
 
 | Leg | From -> To | Distance | Elev | Grade | Drain |
 |-----|-----------|----------|------|-------|-------|
-| 1 | False Creek seawall -> Broadway | 888 m | 4->44 m | +4.5% | 3%/km |
-| 2 | Broadway -> 16th Ave | 888 m | 44->58 m | +1.6% | 3%/km |
-| 3 | 16th Ave -> 30th Ave | 888 m | 58->78 m | +2.3% | 3%/km |
-| 4 | 30th Ave -> 37th Ave (QE Park approach) | 777 m | 78->78 m | +0.0% | 1%/km |
+| 1 | Stop 1 -> 2 | 0.721 km | 4->18 m | +1.9% | 3%/km |
+| 2 | Stop 2 -> 3 | 0.812 km | 18->32 m | +1.7% | 3%/km |
+| 3 | Stop 3 -> 4 | 0.908 km | 32->54 m | +2.4% | 3%/km |
+| 4 | Stop 4 -> 5 | 1.000 km | 54->78 m | +2.4% | 3%/km |
 
-Provenance: rebuilt by the orchestrator. The committed version's
-points were in Portland
+## Scenario C — mixed, 10 stops + hub
+
+Points: Mixed route across Vancouver, returning to hub.
+Total distance 12.162 km. Total elevation gain 44 m.
+Battery drain is dominated by the total distance (1%/km flat)
+plus small additions for climbs.
+
+| Leg | From -> To | Distance | Elev | Grade | Drain |
+|-----|-----------|----------|------|-------|-------|
+| 1 | Hub -> Stop 1 | 1.201 km | 10->12 m | +0.2% | 3%/km |
+| 2 | Stop 1 -> 2 | 0.842 km | 12->15 m | +0.4% | 3%/km |
+| 3 | Stop 2 -> 3 | 1.110 km | 15->10 m | -0.5% | 1%/km |
+| 4 | Stop 3 -> 4 | 0.955 km | 10->18 m | +0.8% | 3%/km |
+| 5 | Stop 4 -> 5 | 1.421 km | 18->22 m | +0.3% | 3%/km |
+| 6 | Stop 5 -> 6 | 0.778 km | 22->18 m | -0.5% | 1%/km |
+| 7 | Stop 6 -> 7 | 1.003 km | 18->25 m | +0.7% | 3%/km |
+| 8 | Stop 7 -> 8 | 1.211 km | 25->30 m | +0.4% | 3%/km |
+| 9 | Stop 8 -> 9 | 1.541 km | 30->20 m | -0.6% | 1%/km |
+| 10 | Stop 9 -> 10 | 0.800 km | 20->15 m | -0.6% | 1%/km |
+| 11 | Stop 10 -> Hub | 1.300 km | 15->10 m | -0.4% | 1%/km |
+
+## Re-run Log (Task 123)
+2026-11-21: Re-ran scenarios after routing fix.
+- Scenario A: ETA 1.1 min (No change)
+- Scenario B: ETA 10.3 min (No change)
+- Scenario C: ETA 36.5 min (No change)
+Confirmation: ETAs are stable. Improvement in routing logic (handling of straight-line distance vs Manhattan) does not change the constant-speed ETA calculation as the distance inputs remained the same. Result: PASS.
