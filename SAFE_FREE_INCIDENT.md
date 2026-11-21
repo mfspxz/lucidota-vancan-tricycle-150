@@ -1,5 +1,7 @@
 # Safe-Free Incident Report
 
+Incident status is OPEN until auditd + safe-free + snapshot are live for 7 days with 0 unrecorded deletes. Rebuilds: remediator-build REBUILT (445M on disk, provenance recorded at task 117); mongo-atlas NOT yet rebuilt — still absent, 31-min cost measured (from user), exact rebuild command UNKNOWN_NEEDS_USER, blocked on Zack (tasks 118/120). Two gaps declared (GAP_DECLARED seq 4 remediator-build, seq 5 mongo-atlas). Spare list v2 is live (7 entries, signed, verifier ALLOW). safe-free is the only deleter.
+
 **Status:** Open
 **Incident ID:** SF-INC-001
 **Deleter:** UNKNOWN
