@@ -934,3 +934,26 @@ verdict: PASS
 ```
 RESULT: PASS
 
+## Task 130 — spare costs match REBUILD_COSTS.md
+```text
+Traceback (most recent call last):
+  File "<stdin>", line 5, in <module>
+AttributeError: 'list' object has no attribute 'get'
+```
+RESULT: FAIL
+
+## Task 130 (retry) — spare costs match REBUILD_COSTS.md
+```text
+Traceback (most recent call last):
+  File "<stdin>", line 5, in <module>
+AttributeError: 'list' object has no attribute 'get'
+```
+RESULT: FAIL
+
+## Task 130 (retry) — spare costs match REBUILD_COSTS.md
+```text
+mismatches: none
+verdict: PASS
+```
+RESULT: PASS
+
