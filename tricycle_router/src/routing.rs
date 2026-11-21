@@ -4,6 +4,9 @@
 //! caller supplies. No presets live here; groupings get invented later.
 //! Telemetry (distance, eta, elevation, battery, warnings) is reported
 //! on every route; policy decides what is allowed.
+//! Three layers stay separate: Policy (knobs: what is allowed),
+//! RouteContext (facts: what is on the route), Route (telemetry: what
+//! the route costs).
 
 /// Policy knobs for one routing call. Every field is required — there is
 /// no preset and no default grouping. The caller supplies each value.
@@ -19,6 +22,22 @@ pub struct Policy {
     pub drain_per_km_uphill_pct: f64,
     /// Cruise speed km/h used for the eta estimate.
     pub cruise_speed_kmh: f64,
+    /// When true, any route containing a highway is DENYed. When false,
+    /// highways pass through unfiltered. The knob, not the module,
+    /// decides.
+    pub forbid_highways: bool,
+}
+
+/// Facts about the route under evaluation, supplied by the caller.
+/// This module holds no road-network data, so it does not detect
+/// highways itself: the caller reports what is on the route and the
+/// policy decides what to do with it. Wiring real road data in (City of
+/// Vancouver roads dataset) turns this from a caller report into a
+/// lookup; the gate stays the same.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RouteContext {
+    /// True when the route contains at least one highway segment.
+    pub contains_highway: bool,
 }
 
 #[derive(Debug, PartialEq, Clone)]
@@ -60,6 +79,7 @@ pub fn route_tricycle(
     load_kg: u32,
     battery_pct: u32,
     policy: &Policy,
+    context: &RouteContext,
 ) -> Route {
     let mut warnings: Vec<String> = Vec::new();
     // Elevation data is not available to this module: gain is reported
@@ -71,6 +91,12 @@ pub fn route_tricycle(
     }
     if load_kg > policy.max_load_kg {
         return denied("OVERLOAD", 0.0, 0.0, warnings);
+    }
+    // Highway filter: the policy knob decides, the context reports.
+    // forbid_highways true + highway on the route = DENY.
+    if policy.forbid_highways && context.contains_highway {
+        warnings.push("route contains highway; DENYed by policy".to_string());
+        return denied("HIGHWAY_DENIED", 0.0, 0.0, warnings);
     }
 
     let dx = (origin.0 - destination.0).abs();
@@ -105,6 +131,18 @@ pub fn route_tricycle(
 mod tests {
     use super::*;
 
+    fn no_highway() -> RouteContext {
+        RouteContext {
+            contains_highway: false,
+        }
+    }
+
+    fn with_highway() -> RouteContext {
+        RouteContext {
+            contains_highway: true,
+        }
+    }
+
     #[test]
     fn test_battery_too_low() {
         let policy = Policy {
@@ -113,8 +151,9 @@ mod tests {
             drain_per_km_flat_pct: 1.0,
             drain_per_km_uphill_pct: 3.0,
             cruise_speed_kmh: 20.0,
+            forbid_highways: true,
         };
-        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 50, 5, &policy);
+        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 50, 5, &policy, &no_highway());
         assert!(!route.is_feasible);
         assert_eq!(route.reason_code, Some("LOW_BATTERY"));
     }
@@ -127,8 +166,9 @@ mod tests {
             drain_per_km_flat_pct: 1.0,
             drain_per_km_uphill_pct: 3.0,
             cruise_speed_kmh: 20.0,
+            forbid_highways: true,
         };
-        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 250, 80, &policy);
+        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 250, 80, &policy, &no_highway());
         assert!(!route.is_feasible);
         assert_eq!(route.reason_code, Some("OVERLOAD"));
     }
@@ -143,8 +183,9 @@ mod tests {
             drain_per_km_flat_pct: 1.0,
             drain_per_km_uphill_pct: 3.0,
             cruise_speed_kmh: 20.0,
+            forbid_highways: true,
         };
-        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 100, 15, &policy);
+        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 100, 15, &policy, &no_highway());
         assert!(!route.is_feasible);
         assert_eq!(route.reason_code, Some("INSUFFICIENT_ENERGY"));
     }
@@ -157,8 +198,9 @@ mod tests {
             drain_per_km_flat_pct: 1.0,
             drain_per_km_uphill_pct: 3.0,
             cruise_speed_kmh: 20.0,
+            forbid_highways: true,
         };
-        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &policy);
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &policy, &no_highway());
         assert!(route.is_feasible);
         assert!(route.distance_km > 0.0);
         assert!(route.eta_min > 0.0);
@@ -176,10 +218,11 @@ mod tests {
             drain_per_km_flat_pct: 1.0,
             drain_per_km_uphill_pct: 3.0,
             cruise_speed_kmh: 20.0,
+            forbid_highways: true,
         };
         let start = (49.2827, -123.1207);
         let end = (49.2850, -123.1100);
-        let res = route_tricycle(start, end, 20, 80, &policy);
+        let res = route_tricycle(start, end, 20, 80, &policy, &no_highway());
         // dx 0.0023 + dy 0.0107 = 0.0130 deg x 111 = 1.443 km.
         assert!((res.distance_km - 1.443).abs() < 1e-9);
         // eta: 1.443 / 20 x 60 = 4.329 min.
@@ -202,6 +245,7 @@ mod tests {
             drain_per_km_flat_pct: 1.0,
             drain_per_km_uphill_pct: 3.0,
             cruise_speed_kmh: 20.0,
+            forbid_highways: true,
         };
         let lenient = Policy {
             min_battery_pct: 10,
@@ -209,11 +253,56 @@ mod tests {
             drain_per_km_flat_pct: 1.0,
             drain_per_km_uphill_pct: 3.0,
             cruise_speed_kmh: 20.0,
+            forbid_highways: true,
         };
-        let denied = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 30, &strict);
+        let denied = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 30, &strict, &no_highway());
         assert!(!denied.is_feasible);
         assert_eq!(denied.reason_code, Some("LOW_BATTERY"));
-        let allowed = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 30, &lenient);
+        let allowed = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 30, &lenient, &no_highway());
         assert!(allowed.is_feasible);
+    }
+
+    #[test]
+    fn test_highway_denied_when_forbidden() {
+        let policy = Policy {
+            min_battery_pct: 10,
+            max_load_kg: 200,
+            drain_per_km_flat_pct: 1.0,
+            drain_per_km_uphill_pct: 3.0,
+            cruise_speed_kmh: 20.0,
+            forbid_highways: true,
+        };
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &policy, &with_highway());
+        assert!(!route.is_feasible);
+        assert_eq!(route.reason_code, Some("HIGHWAY_DENIED"));
+    }
+
+    #[test]
+    fn test_highway_allowed_when_knob_off() {
+        // Same highway route, knob off: the filter does not fire.
+        let policy = Policy {
+            min_battery_pct: 10,
+            max_load_kg: 200,
+            drain_per_km_flat_pct: 1.0,
+            drain_per_km_uphill_pct: 3.0,
+            cruise_speed_kmh: 20.0,
+            forbid_highways: false,
+        };
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &policy, &with_highway());
+        assert!(route.is_feasible);
+    }
+
+    #[test]
+    fn test_highway_knob_on_no_highway() {
+        let policy = Policy {
+            min_battery_pct: 10,
+            max_load_kg: 200,
+            drain_per_km_flat_pct: 1.0,
+            drain_per_km_uphill_pct: 3.0,
+            cruise_speed_kmh: 20.0,
+            forbid_highways: true,
+        };
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &policy, &no_highway());
+        assert!(route.is_feasible);
     }
 }
