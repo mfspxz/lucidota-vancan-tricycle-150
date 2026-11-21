@@ -36,7 +36,23 @@ loses time at each stop (slow down, stop, start again), and this
 model has no dwell term for it.
 
 ## Result
-*TBD - Pending task 149*
+
+Battery and ETA hold exactly under batching. The 1-stop run
+(0.313 km) used 0.31% battery in 0.9 min; the 2-stop run (0.728 km)
+used 0.73% battery in 2.2 min — the per-km rates are identical
+(1.00%/km, 3.0 min/km). The second stop costs its distance and
+nothing else. The hypothesis holds, with the stated limit: the
+model has no per-stop dwell term, so this result says nothing
+about real stop dwell time.
 
 ## Keep/Kill
-*TBD - Pending task 149*
+
+- **KEEP batching multi-stop trips.** In this model a second stop
+  costs only its distance — no per-stop battery or time penalty —
+  so batching stops into one trip is strictly better than running
+  them separately (one dispatch instead of two, same per-km cost).
+- **KILL the idea that the model says anything about stop dwell
+  time.** A real trike slows, stops, and restarts at each stop;
+  the model has no term for that. Do not quote the batching result
+  as a real-world dwell-time claim, and do not invent a dwell
+  constant without measured data.
