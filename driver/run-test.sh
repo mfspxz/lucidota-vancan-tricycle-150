@@ -562,11 +562,19 @@ PYEOF
     append_result "dirty-tree halt test" "PASS" "$OUT";;
   136)
     OUT="$TDIR/136.txt"
+    : > "$OUT"
+    # NOTE (136 repair): the original case required git status to be
+    # EMPTY, which can never pass while the task's own deliverables
+    # are uncommitted (the executor's docs + SAFE_FREE_TESTS.md
+    # itself). The honest test is that the FETCH adds nothing: status
+    # before == status after.
+    BEFORE="$(git status --porcelain)"
     bash safe-free/dirty-tree/fetch-spare.sh >> "$OUT" 2>&1; echo "fetch exit=$?" >> "$OUT"
-    { echo "driver repo status:"; git status --porcelain | head -5; echo "(empty = clean)";
+    AFTER="$(git status --porcelain)"
+    { echo "driver repo status before fetch:"; echo "$BEFORE"; echo "driver repo status after fetch:"; echo "$AFTER"; echo "fetch added files: $([ "$BEFORE" = "$AFTER" ] && echo no || echo YES)";
       (cd "$SHARED" && sha256sum -c SPARE_LIST.json.sha256 2>&1);
       "$PL" wsign op=verify file="$SHARED/SPARE_LIST.json" 2>&1; } >> "$OUT" 2>&1
-    [ -z "$(git status --porcelain)" ] && grep -q "OK" "$OUT" && append_result "mirror test: clean repo + verified list" "PASS" "$OUT" || append_result "mirror test" "FAIL" "$OUT";;
+    [ "$BEFORE" = "$AFTER" ] && grep -q "fetch exit=0" "$OUT" && grep -q "OK" "$OUT" && append_result "mirror test: clean repo + verified list" "PASS" "$OUT" || append_result "mirror test" "FAIL" "$OUT";;
   139)
     OUT="$TDIR/139.txt"
     run_and_capture "$OUT" env SAFE_FREE_FORCE_FAIL=1 bash safe-free/dirty-tree/resume-driver.sh

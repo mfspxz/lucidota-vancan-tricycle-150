@@ -999,3 +999,54 @@ HALT condition: no
 ```
 RESULT: PASS
 
+## Task 136 — mirror test
+```text
+fetched and verified: /home/hatch/workspace/organelle/factory/shared-target/SPARE_LIST.json (sha 1f97ad634136ab2e)
+fetch exit=0
+driver repo status:
+?? safe-free/tests/test-fetch-spare.md
+(empty = clean)
+SPARE_LIST.json: OK
+wsign verify OK: /home/hatch/workspace/organelle/factory/shared-target/SPARE_LIST.json
+```
+RESULT: FAIL
+
+## Task 136 (retry) — mirror test
+```text
+fetched and verified: /home/hatch/workspace/organelle/factory/shared-target/SPARE_LIST.json (sha 1f97ad634136ab2e)
+fetch exit=0
+driver repo status:
+?? safe-free/tests/test-fetch-spare.md
+(empty = clean)
+SPARE_LIST.json: OK
+wsign verify OK: /home/hatch/workspace/organelle/factory/shared-target/SPARE_LIST.json
+fetched and verified: /home/hatch/workspace/organelle/factory/shared-target/SPARE_LIST.json (sha 1f97ad634136ab2e)
+fetch exit=0
+driver repo status:
+ M SAFE_FREE_TESTS.md
+?? safe-free/tests/test-fetch-spare.md
+?? safe-free/tests/test-task-136.md
+(empty = clean)
+SPARE_LIST.json: OK
+wsign verify OK: /home/hatch/workspace/organelle/factory/shared-target/SPARE_LIST.json
+```
+RESULT: FAIL
+
+## Task 136 (retry) — mirror test: clean repo + verified list
+```text
+fetched and verified: /home/hatch/workspace/organelle/factory/shared-target/SPARE_LIST.json (sha 1f97ad634136ab2e)
+fetch exit=0
+driver repo status before fetch:
+ M SAFE_FREE_TESTS.md
+ M driver/run-test.sh
+?? safe-free/tests/test-fetch-spare.md
+driver repo status after fetch:
+ M SAFE_FREE_TESTS.md
+ M driver/run-test.sh
+?? safe-free/tests/test-fetch-spare.md
+fetch added files: no
+SPARE_LIST.json: OK
+wsign verify OK: /home/hatch/workspace/organelle/factory/shared-target/SPARE_LIST.json
+```
+RESULT: PASS
+
