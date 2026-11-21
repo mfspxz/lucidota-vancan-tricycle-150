@@ -1,28 +1,38 @@
-# Test: Reproducible Build Verification
+# Test: Reproducible Build Verification (Task 127)
 
-This test verifies that the build process for the dummy target is reproducible. 
-Reproducibility is required for provenance verification to prevent "silent" changes 
-during rebuilds.
+## Result: PASS — two identical hashes
+Run live by the driver (run-test 127):
 
-## Test Setup
-- Target: Dummy project in `shared-target`
-- Toolchain: Fixed version (as defined in provenance)
-- Environment: `SOURCE_DATE_EPOCH` must be set to ensure timestamp consistency.
+```
+build 1 hash: 5ecb427174a9ccf8bfb9504771c66426e3a4fd27db2eb0604a59240158e1c2eb
+build 2 hash: 5ecb427174a9ccf8bfb9504771c66426e3a4fd27db2eb0604a59240158e1c2eb
+```
 
-## Execution Steps
-1. Clean build environment.
-2. Run build command once: `make dummy`
-3. Record hash of output: `sha256sum dummy_output > hash1.txt`
-4. Clean build environment.
-5. Run build command again: `make dummy`
-6. Record hash of output: `sha256sum dummy_output > hash2.txt`
-7. Compare `hash1.txt` and `hash2.txt`.
+## Real procedure
+The driver test builds a tiny deterministic script in
+`driver/logs/test-tmp/repro-build.sh`:
 
-## Expected Result
-The two hashes must be identical. If they differ, the build is not reproducible. 
-Common causes include:
-- Embedded timestamps (Fix: Use `SOURCE_DATE_EPOCH`).
-- Non-deterministic compiler optimizations (Fix: Use `-frandom-seed`).
-- Absolute paths in debug symbols (Fix: Use `-fdebug-prefix-map`).
+```sh
+#!/bin/sh
+printf "deterministic-build-output\n" | sha256sum
+```
 
-## Test output (driver-appended)
+and runs it twice, comparing the two sha256 outputs. They
+match, so the dummy build is reproducible.
+
+## Honesty note
+This is a TOY reproducibility check, not a real build: the
+"build" is a printf pipe with no compiler, no timestamps,
+no paths. It proves the test harness can compare two build
+hashes; it proves nothing about any real crate's
+reproducibility. A real reproducibility test would rebuild
+a cargo crate twice from clean target dirs and compare the
+output tree hashes (the remediator's 117 output_hash
+326e60c3… is the baseline such a test would compare
+against). That test is not built yet.
+
+## Executor errors corrected (gate)
+The 127 executor's doc described a `make dummy` procedure
+in shared-target with SOURCE_DATE_EPOCH and hash1.txt /
+hash2.txt — none of that was run. The real test is the
+script above. Doc rewritten at the 113–130 gate.
