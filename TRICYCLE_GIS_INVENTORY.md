@@ -44,3 +44,32 @@ committed; the correction lives here, in the 078 commit.
 - Supporting: `Graph::from_pois(db: &poi::PoiDb, max_leg_m: f64)`,
   `Graph::path_distance_m`, `Graph::add_node`, `Graph::add_leg`
 - Proof: every returned route's length is recomputed from its legs in tests
+
+## Map data (task 079)
+
+- Primary: local GeoJSON — `sites/saltspring/data/places.geojson` (2,519 B),
+  `sites/saltspring/data/ferry_routes.geojson` (785 B),
+  `sites/saltspring/data/roads.geojson` (982 B) — Salt Spring demo data only
+- `saltspring_data` reads/writes GeoJSON records from a data dir
+  (`std::fs::read_to_string`, snapshots as `{id}.geojson` + `manifest.json`)
+- `geo_core` has a GeoJSON parse/emit module; `coombs_data` is a SYNTHETIC
+  deterministic parcel fabric (in-code stand-in until the DataBC parcel
+  WFS mirror lands — gis-016), not real parcels
+- OSM: basemap tiles only in the generated Leaflet site
+  (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`,
+  `crates/saltspring/src/site.rs:36-37`); the `open_data` crate catalogs
+  the BC Geofabrik extract (`osm-bc-geofabrik`,
+  `https://download.geofabrik.de/north-america/canada/british-columbia-latest.osm.pbf`,
+  OSM PBF) with a curl-based `mirror()` fetcher — whether a mirror fetch
+  has ever succeeded is UNKNOWN; plus DataBC WFS sources (BC geographic
+  names, parks, parcel fabric) and a GeoGratis WMS, all catalogued, none
+  proven fetched
+- Mapbox: none (0 hits). Esri/ArcGIS: none (0 hits).
+- City data: `cute-city-geospatial/city/cute-city-geo.json` +
+  `cute-city-triples.json` (both signed) + districts-streets inventory
+
+CORRECTION NOTE (task 079): the executor's draft claimed "local GeoJSON
+for all spatial data, no OSM" with source `gis/*.geojson`. The path was
+wrong (no such files; real files are under `sites/saltspring/data/`)
+and "no OSM" was FALSE — OSM tiles are in the generated site and the
+Geofabrik extract is catalogued. Corrected from direct reads above.
