@@ -3,6 +3,21 @@
 This log tracks the simulation of lot processing, payout calculations, and gate results.
 All entries today are SIMULATED.
 
+## Summary (task 075, 2026-11-21)
+
+- Sim runs done: 7 (SIM-001 through SIM-007), all SIMULATED.
+- Breaks fixed: 1 real break — run 4's missing cancel path, fixed
+  at 066 (Cancel event, DriverAssigned -> LotPosted). Two other
+  claimed breaks at 059 were adjudicated not-breaks at 061
+  (rounding is by design per 043; depot validation already gated
+  at 049). One limitation stays open: the A1 UIs are static HTML
+  with no live state binding (feature gap, not a run break).
+- Payout errors: 0. Every split in every run sums exactly.
+- Last 3 runs (5, 6, 7) clean — no Sim Run 8 needed (073/074).
+
+NOTE: NO LIVE PICKUP DONE TODAY BY DESIGN. Live testing is a
+future separate task, not today.
+
 ## Log Template
 | Date | Lot ID | SIMULATED | Estimated | Depot | Rejected | Total | Canner (69%) | Driver (21%) | VanCan (10%) | Breaks |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
