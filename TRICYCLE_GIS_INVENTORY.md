@@ -277,3 +277,15 @@ each app stands alone. Payout code in the tricycle app: none
 grep) — nothing to delete. The `driver/` scripts are programme
 tooling, not app code, and are shared by the programme, not by the
 apps.
+
+## Databases (task 146)
+
+Verified 2026-11-21: neither app has a database. VanCan state is
+an in-memory Rust state machine (LotState transitions in
+`vancan/dispatch/state.rs`) with no persistence layer; the
+tricycle router is pure functions over caller-supplied inputs with
+no storage at all. No sqlite, postgres, rusqlite, or database code
+exists in either app (grep over `vancan/` + `tricycle_router/`
+.rs/.toml = 0 hits). Database list: VanCan DB — none; Tricycle GIS
+DB — none. There is no shared DB because there is no DB on either
+side. The GIS app's map data is flat GeoJSON files, not a database.
