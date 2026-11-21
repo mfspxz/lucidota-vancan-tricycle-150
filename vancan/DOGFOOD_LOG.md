@@ -132,3 +132,26 @@ test_cancel_only_from_assigned). Caller note: on cancel, the
 caller must drop the driver from the active-lots list the 030
 gate reads, or the driver stays pinned. The carried-over UI
 limitation (static UIs, no live state) is still open.
+
+### SIM RUN 5 — Lots SIM-005A + SIM-005B (2026-11-20)
+
+**Task 067: 2 lots, same block, 1 driver (SIMULATED batch).**
+Both lots: 40 cans + 10 plastic, estimated 500c each, depot 480c
+each (48 items, 2 rejected each). SEQUENTIAL, not simultaneous:
+the 030 gate DENYs a driver with an active lot from taking
+another, so driver B completed lot A (full loop to PAYOUT_PAID)
+before taking lot B. Payout is computed PER LOT at the 69%
+config — and that is a real semantic choice, not bookkeeping:
+- Lot A: split_payout(480, 69) = 331/100/49.
+- Lot B: split_payout(480, 69) = 331/100/49.
+- Per-lot totals: canner 662c, driver 200c, VanCan 98c.
+- Splitting the combined 960c ONCE would give 662/201/97 — the
+  driver would gain 1c and VanCan lose 1c. Per-lot flooring is
+  what the code does (each lot splits separately), and the 1c
+  difference proves it matters. Canner share per lot: 331c of
+  480c (68.96% realized after flooring; the config is 69%).
+
+| Date | Lot ID | SIMULATED | Estimated | Depot | Rejected | Total | Canner (69%) | Driver (21%) | VanCan (10%) | Breaks |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-11-20 | SIM-005A | true | 500c | 480c | 2 items | 480c | 331c | 100c | 49c | None |
+| 2026-11-20 | SIM-005B | true | 500c | 480c | 2 items | 480c | 331c | 100c | 49c | None |
