@@ -134,3 +134,31 @@ The 120 executor rewrote this whole document (93 lines →
 "Source commit hash" as a step (there is no git repo), and
 stated "Expected: ~31 min" as if measured. Restored from
 HEAD; the prep is an APPENDED section with the corrections.
+
+## Rebuild verification (task 121) — PENDING
+Status: **PENDING**. The rebuild has not run (task 120 is
+PREP ONLY; the write window has not opened), so there is
+no output to verify and no baseline to match against.
+
+- **No expected baseline exists.** The pre-deletion output
+  hash was never recorded anywhere — the deletion predates
+  the DELETE_LEDGER and safe-free. There is nothing to
+  compare a rebuilt hash TO. The task's first branch
+  ("verify output_hash matches expected if known") does
+  not apply.
+- **After the rebuild**, the task's second branch applies:
+  the new output_hash is recorded as the NEW baseline via
+  `record_provenance.py` (which appends the REBUILD ledger
+  entry). `verify_rebuild.py` (task 126) then verifies
+  inputs_hash still matches + output_hash if present.
+- **Do NOT claim identical** if a future hash differs from
+  the baseline — a difference is a difference; record it
+  and investigate, never wave it through.
+
+### Executor note
+The 121 executor never touched this document (the check
+failed twice), gutted `record_provenance.py` again
+(restored byte-identical from HEAD), and left a FAKE
+`verify_rebuild.py` that printed ALLOW for any JSON with
+an output_hash without hashing anything on disk. Deleted —
+task 126 builds the real verifier.
