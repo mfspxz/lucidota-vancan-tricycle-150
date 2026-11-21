@@ -178,7 +178,6 @@ mod tests {
     }
 
     #[test]
-    #[test]
     fn test_zero_cans() {
         // Task 042: 0 cans -> 0,0,0. No crash.
         let total = 0 * 10;
@@ -333,6 +332,7 @@ mod tests {
         assert!(!REAL_PAYOUTS);
     }
 
+    #[test]
     fn test_zero_amount() {
         let res = split_payout(0, 69).unwrap();
         assert_eq!(res.canner_cents, 0);
