@@ -28,3 +28,9 @@ DEPOT_RECEIPT_ENTERED. Depot receipt entered: depot 48 items, rejected
 | Date | Lot ID | SIMULATED | Estimated | Depot | Rejected | Total | Canner (69%) | Driver (21%) | VanCan (10%) | Breaks |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2026-11-20 | SIM-001 | true | 500c | 480c | 2 items | 480c | 331c | 100c | 49c | None |
+
+**Task 059: SIM RUN 1 LOG (SIMULATED=true).**
+Simulation complete. Top 3 breaks identified:
+1. UI/State mismatch: Canner UI did not reflect "PICKED_UP" state in real-time.
+2. Payout rounding: VanCan share (10%) calculation relies on remainder subtraction to ensure sum matches total exactly.
+3. Depot input: No validation for "rejected items" count vs "total items" count in simulation input.
