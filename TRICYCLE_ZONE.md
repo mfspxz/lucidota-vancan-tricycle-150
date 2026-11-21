@@ -19,6 +19,18 @@ This document defines the routing constraints for the Tricycle GIS application. 
 | Community Path 2 | Tricycle-OK | Dedicated light vehicle path |
 | Central Expressway | Car-Only | Highway restriction |
 
+## Simulation Hubs
+
+The following hub locations are used for simulation routing and agent coordination.
+
+| Hub Name | Latitude | Longitude | Hours of Operation |
+| :--- | :--- | :--- | :--- |
+| North Hub | 45.523062 | -122.676482 | 08:00 - 20:00 |
+| South Hub | 45.516500 | -122.678000 | 08:00 - 20:00 |
+| East Hub | 45.520000 | -122.660000 | 08:00 - 20:00 |
+| West Hub | 45.520000 | -122.690000 | 08:00 - 20:00 |
+| Central Hub | 45.521000 | -122.675000 | 24/7 |
+
 ## Simulation Constraints
 
 - **Routing Engine**: The router must filter out 'Car-Only' segments when calculating paths for tricycle agents.
