@@ -108,20 +108,15 @@ meta = {
     "root": root,
     "window_id": window_id,
     "created_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-    "fs_type": fs_type,
+    "fs_type": fs_type
 }
-with open(meta_path, "w") as f:
+with open(meta_path, 'w') as f:
     json.dump(meta, f, indent=2)
 PYEOF
 
-# Wire to ledger: Append SNAPSHOT entry (absolute tool path — the
-# script must work from any CWD, not only the repo root).
-python3 "$APPEND_LEDGER" \
-    "$LEDGER_FILE" \
-    "SNAPSHOT" \
-    "$SNAPSHOT_PATH" \
-    --reason "Snapshot window $WINDOW_ID root $ROOT_PATH" \
-    --window-id "$WINDOW_ID"
+# Ledger the snapshot (task 089/111)
+# The snapshot is the safety net for the window.
+python3 "$APPEND_LEDGER" "$LEDGER_FILE" "SNAPSHOT" "$SNAPSHOT_PATH" --reason "Window $WINDOW_ID" --quarantine-id "$WINDOW_ID"
 
-echo "$SNAPSHOT_PATH"
-echo "$FS_TYPE"
+echo "Snapshot created: $SNAPSHOT_PATH"
+echo "FS: $FS_TYPE"
