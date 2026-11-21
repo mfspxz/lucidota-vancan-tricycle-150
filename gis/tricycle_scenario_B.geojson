@@ -1,0 +1,77 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Start Point",
+        "type": "depot",
+        "elevation": 10
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-122.676482, 45.523062]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Stop 1 - Low Hill",
+        "type": "pickup",
+        "elevation": 45
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-122.678000, 45.525000]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Stop 2 - Peak",
+        "type": "pickup",
+        "elevation": 120
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-122.680000, 45.527000]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Stop 3 - Plateau",
+        "type": "pickup",
+        "elevation": 110
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-122.682000, 45.526000]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Stop 4 - Valley",
+        "type": "pickup",
+        "elevation": 30
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-122.681000, 45.523000]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Stop 5 - Mid Hill",
+        "type": "pickup",
+        "elevation": 75
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-122.678000, 45.521000]
+      }
+    }
+  ]
+}
