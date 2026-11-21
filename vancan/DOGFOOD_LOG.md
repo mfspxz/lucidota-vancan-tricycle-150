@@ -155,3 +155,9 @@ config — and that is a real semantic choice, not bookkeeping:
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2026-11-20 | SIM-005A | true | 500c | 480c | 2 items | 480c | 331c | 100c | 49c | None |
 | 2026-11-20 | SIM-005B | true | 500c | 480c | 2 items | 480c | 331c | 100c | 49c | None |
+
+**Task 068: SIM RUN 5 FIX.** Run 5 recorded zero breaks (Breaks:
+None on both lots), so there was nothing to fix. No code changed,
+no new features added. The run confirmed per-lot splitting works
+and the 030 sequential constraint held. The carried-over UI
+limitation (static UIs, no live state) is still open.
