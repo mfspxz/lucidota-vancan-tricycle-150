@@ -43,10 +43,28 @@ start — the longest single tour (C, 12.47%) fits inside 25% with
 shifts, which is what this experiment runs.
 
 ## Result
-*TBD - Pending task 129*
+
+The swap saves the run. From a 25% start over two consecutive
+Scenario C tours (14.296 km, 24.94% total drain): tour 1 completes
+either way, ending at 12.53%. Without a swap, the second tour is
+never dispatched — the energy gate denies it (12.53% < 20% swap
+threshold, 7.148 km > 5 km swap distance) with SWAP_REQUIRED. With
+a hub swap between tours (reset to 100%), the second tour runs and
+completes at 87.53%. The hypothesis holds: the 20% trigger keeps the
+trike out of a dispatch it cannot finish, and the gate fires exactly
+where it should — at the dispatch boundary, before the wheels turn.
 
 ## Keep/Kill
-*TBD - Pending task 129*
+
+- **KEEP the 20% swap threshold and the energy gate's deny.** The
+  gate fired on the exact condition it exists for (low battery +
+  long next route) and the swap cleared it. No false positive, no
+  missed catch.
+- **KILL the mid-route swap stop as the default shape.** The run
+  shows the swap belongs at the hub BETWEEN dispatches, not as a
+  detour mid-tour: the gate catches the problem at dispatch time,
+  so no mid-route rescue is needed. A mid-tour swap stop would be a
+  new feature for a problem the gate already solves.
 
 ## Correction note
 
