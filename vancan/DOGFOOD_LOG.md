@@ -185,3 +185,28 @@ None) — the rounding verification passed, floor math + exact sum
 worked as designed. No code changed, no new features added. The
 carried-over UI limitation (static UIs, no live state) is still
 open.
+
+### SIM RUN 7 — Lot SIM-007 (2026-11-20)
+
+**Task 071: large lot, 500 cans (SIMULATED).** 500 cans, 0 plastic,
+0 glass = 500 items, estimated 5000c. Depot receipt entered: depot
+500 items, rejected 0 items, total 5000c. Split via
+split_payout(5000, 69):
+- Total: 5000c
+- Canner (69%): floor(5000 * 69 / 100) = 3450c
+- Driver (21%): floor(5000 * 21 / 100) = 1050c
+- VanCan (remainder): 5000 - 3450 - 1050 = 500c
+- Sum: 3450 + 1050 + 500 = 5000c — exact.
+UI check: the payout pages render totals as plain text in spans
+(no width, truncation, or float formatting — nothing to break at
+4-digit values); the canner lot card is 300px wide and the values
+("500 cans", "5000c") fit as short text. LIMIT: the UI pages are
+static stubs showing the hardcoded 1000c example — the 5000c lot
+was NOT loaded into the UI and no live browser render was done,
+so "doesn't break" is verified at the format level only, not by
+rendering. No lot-size limit exists in the code (no
+check_lot_size_limit function — nothing gates lot size).
+
+| Date | Lot ID | SIMULATED | Estimated | Depot | Rejected | Total | Canner (69%) | Driver (21%) | VanCan (10%) | Breaks |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-11-20 | SIM-007 | true | 5000c | 5000c | 0 items | 5000c | 3450c | 1050c | 500c | None |
