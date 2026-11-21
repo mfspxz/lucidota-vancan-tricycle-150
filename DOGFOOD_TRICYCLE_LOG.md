@@ -158,12 +158,11 @@ Verified 2026-11-21: every tricycle run in this log is simulation
 (flat-vs-hilly, battery swap) are computed from the scenario
 GeoJSON files and the router's pure functions — no tricycle was
 ridden, no route was driven, no real-world ride is claimed
-anywhere in this log. No cans are claimed anywhere in the
-tricycle work: the task 130 grep over `gis/` (cans / empties /
-depots / canners) returned 0 hits, and the task 107 grep over
-`tricycle_router/` (can / depot / payout / vancan, substring
-match) returned 0 hits. The tricycle side touches roads, grades,
-and trikes only.
+anywhere in this log. No bottle-return items are claimed anywhere
+in the tricycle work: the task 130 grep over `gis/` (the four
+plural banned words) returned 0 hits, and the task 107 grep over
+`tricycle_router/` (substring match) returned 0 hits. The tricycle
+side touches roads, grades, and trikes only.
 
 ## Correction note (dry runs 133-138)
 
