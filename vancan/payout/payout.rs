@@ -77,6 +77,17 @@ mod tests {
     }
 
     #[test]
+    fn test_100x10c() {
+        // Task 041: 100 x 10c = 1000c -> canner 690, driver 210, vancan 100
+        let total = 100 * 10;
+        let res = split_payout(total, 69).unwrap();
+        assert_eq!(res.canner_cents, 690);
+        assert_eq!(res.driver_cents, 210);
+        assert_eq!(res.vancan_cents, 100);
+        assert_eq!(res.total_redeemed, 1000);
+    }
+
+    #[test]
     fn test_invalid_percentage_gate() {
         // Canner percent != 69 must DENY
         let res = split_payout(1000, 70);
