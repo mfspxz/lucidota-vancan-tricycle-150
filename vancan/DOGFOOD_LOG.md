@@ -210,3 +210,8 @@ check_lot_size_limit function — nothing gates lot size).
 | Date | Lot ID | SIMULATED | Estimated | Depot | Rejected | Total | Canner (69%) | Driver (21%) | VanCan (10%) | Breaks |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2026-11-20 | SIM-007 | true | 5000c | 5000c | 0 items | 5000c | 3450c | 1050c | 500c | None |
+
+**Task 072: SIM RUN 7 FIX.** Run 7 recorded zero breaks (Breaks:
+None) — the 5000c split verified exact and the UI format check
+passed. No code changed, no new features added. The carried-over
+UI limitation (static UIs, no live state) is still open.
