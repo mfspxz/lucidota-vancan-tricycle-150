@@ -1170,3 +1170,11 @@ exit=127
 ```
 RESULT: PASS
 
+## Task 149 — chaos 4: auditd unavailable, GAP_DECLARED appended
+```text
+raw rm exit=0
+ledger seq 43
+auditd unavailable — ausearch cannot show the bypass; GAP_DECLARED appended.
+```
+RESULT: BLOCKED
+
