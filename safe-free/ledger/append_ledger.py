@@ -30,6 +30,10 @@ ACTIONS = {
     "QUARANTINE", "HARD_DELETE", "SPARE_DENY", "SPARE_VERIFY_FAIL",
     "GAP_DECLARED", "SNAPSHOT", "REBUILD", "RESTORE",
     "SPARE_LIST_ADD", "SPARE_LIST_REMOVE", "SPARE_LIST_UPGRADE_V2",
+    # Task 106: chattr +i/+a (protect) and -i/-a (unprotect) events.
+    # These are filesystem-attribute changes, NOT snapshots — the
+    # 106 executor logged them as SNAPSHOT, which is wrong data.
+    "CHATTR_PROTECT", "CHATTR_UNPROTECT",
 }
 GENESIS = "0" * 64
 SHA_RE = re.compile(r"^[a-f0-9]{64}$")

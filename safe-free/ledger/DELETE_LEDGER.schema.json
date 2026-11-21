@@ -70,7 +70,9 @@
         "RESTORE",
         "SPARE_LIST_ADD",
         "SPARE_LIST_REMOVE",
-        "SPARE_LIST_UPGRADE_V2"
+        "SPARE_LIST_UPGRADE_V2",
+        "CHATTR_PROTECT",
+        "CHATTR_UNPROTECT"
       ],
       "description": "The specific safe-free action performed"
     },
