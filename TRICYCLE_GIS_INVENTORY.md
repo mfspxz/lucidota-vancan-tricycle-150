@@ -261,3 +261,19 @@ The repo-root README is the PROGRAMME index ("VanCan + Tricycle GIS
 tricycle section is programme documentation, not a cross-mention in
 either app's README. The separation rule constrains the app READMEs;
 the programme index is out of its scope.
+
+## Shared code (task 145)
+
+Verified 2026-11-21: no shared code between the two apps. The
+tricycle router is one standalone file
+(`tricycle_router/src/routing.rs`) with no imports at all; the
+VanCan crate imports only from inside `vancan/` (its lib.rs maps
+`dispatch/`, `state.rs`, `oracle_gates.rs`, `payout/` via `#[path]`).
+Cross-references: 0 tricycle mentions in `vancan/` code
+(.rs/.html/.toml/.json), 0 VanCan mentions in `tricycle_router/`
+code. Shared files list: NONE — not even generic utils are shared;
+each app stands alone. Payout code in the tricycle app: none
+(`tricycle_router/` contains 0 mentions of "payout" — the task 107
+grep) — nothing to delete. The `driver/` scripts are programme
+tooling, not app code, and are shared by the programme, not by the
+apps.
