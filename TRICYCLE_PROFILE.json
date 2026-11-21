@@ -53,7 +53,12 @@
         ],
         "max_speed_kmh": 20,
         "max_speed_limit_without_bike_lane_kmh": 60,
-        "max_width_m": 1.0
+        "max_width_m": 1.0,
+        "turn_penalties": {
+            "avoid_u_turns": true,
+            "max_left_turns_across_traffic": 3,
+            "note": "Task 089: Avoid U-turns, avoid >3 left turns across traffic per route if possible."
+        }
     },
     "version": "1.0.0"
 }
