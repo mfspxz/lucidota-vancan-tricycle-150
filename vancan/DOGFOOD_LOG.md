@@ -161,3 +161,21 @@ None on both lots), so there was nothing to fix. No code changed,
 no new features added. The run confirmed per-lot splitting works
 and the 030 sequential constraint held. The carried-over UI
 limitation (static UIs, no live state) is still open.
+
+### SIM RUN 6 — Lot SIM-006 (2026-11-20)
+
+**Task 069: odd cents, total 333c (SIMULATED).** A rounding
+verification run: the depot receipt totals 333c (not a multiple
+of 10c — mixed denominations). Split via split_payout(333, 69),
+the same value as test_333c:
+- Total: 333c
+- Canner (69%): floor(333 * 69 / 100) = floor(229.77) = 229c
+- Driver (21%): floor(333 * 21 / 100) = floor(69.93) = 69c
+- VanCan (remainder): 333 - 229 - 69 = 35c
+- Sum: 229 + 69 + 35 = 333c — exact. The flooring loss
+  (0.77 + 0.93 = 1.7c) lands in VanCan's share by design
+  (task 043 rule), so the sum always balances.
+
+| Date | Lot ID | SIMULATED | Estimated | Depot | Rejected | Total | Canner (69%) | Driver (21%) | VanCan (10%) | Breaks |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-11-20 | SIM-006 | true | 333c | 333c | 0 items | 333c | 229c | 69c | 35c | None |
