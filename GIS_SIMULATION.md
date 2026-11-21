@@ -37,6 +37,15 @@ files plus the contour elevations listed here).
 | B hilly Ontario St, 5 stops | 3.441 km | 10.3 min | 4.1 min | 74 m | 8.77% | 0 | 0 | +4.5% |
 | C mixed, 10 stops + hub | 12.162 km | 36.5 min | 14.6 min | 44 m | 23.99% | 0 | 0 | +1.6% |
 
+## Honest ETA Analysis
+
+In all scenarios, the Tricycle ETA is >2x the Car ETA:
+- Scenario A: 1.1 / 0.4 = 2.75x
+- Scenario B: 10.3 / 4.1 = 2.51x
+- Scenario C: 36.5 / 14.6 = 2.50x
+
+This disparity is a result of the constant speed profiles (20 km/h vs 50 km/h) applied to straight-line geography. To resolve this in production, the zone boundaries must be adjusted to ensure tricycle viability; physics (speed) remains constant.
+
 ## Scenario A — flat, downtown, 5 stops
 
 Points: Gastown area, all within ~90 m x 170 m. Elevations all read
@@ -74,35 +83,4 @@ leg at +4.5%. Vancouver's Ontario climb is steady, not steep; the
 | 4 | 30th Ave -> 37th Ave (QE Park approach) | 777 m | 78->78 m | +0.0% | 1%/km |
 
 Provenance: rebuilt by the orchestrator. The committed version's
-points were in Portland, Oregon, its elevations were invented, and
-its start point was labelled a depot. The rebuilt points are on
-Ontario St, Vancouver, with elevations measured from CoV 2 m
-contours (nearest vertex 9–73 m away per point; see the GeoJSON).
-
-## Scenario C — mixed, 10 stops + hub
-
-Points: downtown grid, hub at Gastown plus ten stops. Elevations
-range 2 m (near the water, Coal Harbour side) to 44 m (west end) —
-genuinely mixed terrain, 44 m total gain. No leg exceeds 10%.
-
-| Leg | From -> To | Distance | Elev | Grade | Drain |
-|-----|-----------|----------|------|-------|-------|
-| 1 | Hub C -> Stop 1 | 404 m | 28->34 m | +1.5% | 3%/km |
-| 2 | Stop 1 -> Stop 2 | 728 m | 34->22 m | -1.6% | 1%/km |
-| 3 | Stop 2 -> Stop 3 | 915 m | 22->32 m | +1.1% | 3%/km |
-| 4 | Stop 3 -> Stop 4 | 728 m | 32->26 m | -0.8% | 1%/km |
-| 5 | Stop 4 -> Stop 5 | 1132 m | 26->44 m | +1.6% | 3%/km |
-| 6 | Stop 5 -> Stop 6 | 1456 m | 44->14 m | -2.1% | 1%/km |
-| 7 | Stop 6 -> Stop 7 | 1124 m | 14->2 m | -1.1% | 1%/km |
-| 8 | Stop 7 -> Stop 8 | 1665 m | 2->8 m | +0.4% | 3%/km |
-| 9 | Stop 8 -> Stop 9 | 1797 m | 8->12 m | +0.2% | 3%/km |
-| 10 | Stop 9 -> Stop 10 | 2212 m | 12->4 m | -0.4% | 1%/km |
-
-Honest order note: the 12.162 km total reflects file-order legs that
-zigzag across downtown (e.g. leg 10 runs 2.2 km corner to corner).
-A real router would reorder the stops into a shorter tour; this
-simulation measures the file order as committed.
-
-Provenance: stop coordinates hand-picked (committed as task 113),
-not sourced from CoV data. They are real downtown Vancouver
-locations; elevations measured from contours as for A.
+points were in Portland
