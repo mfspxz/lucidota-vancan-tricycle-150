@@ -1,22 +1,35 @@
-# Chaos Test 4: Raw `rm` Bypass Detection
+# Chaos Test 4: Raw `rm` Bypass Detection (Task 149)
 
-## Objective
-Verify that a hard-delete bypassing the `safe-free` wrapper is detectable via `auditd` and that the discrepancy is recorded as a `GAP_DECLARED` entry in the ledger.
+## Result: BLOCKED — run live by the driver
+```
+raw rm exit=0
+ledger seq 43
+auditd unavailable — ausearch cannot show the bypass; GAP_DECLARED appended.
+```
+The dummy was `/tmp/safe-free-chaos-149` (NOT in
+shared-target — the bypass test never touches real spare
+paths). Raw `rm -rf` deleted it (exit 0 — nothing stops a
+raw rm of a /tmp dummy). The GAP_DECLARED entry landed as
+ledger **seq 43** (path /tmp/safe-free-chaos-149, reason
+"chaos test 149: raw-rm bypass of a dummy, discovered by
+test").
 
-## Setup
-1. Ensure `auditd` is running with rules from `safe-free/auditd/50-safe-free.rules` active.
-2. Create a dummy file in the shared-target root.
-3. Ensure the ledger is currently in a consistent state.
+## What is proven / not proven
+- PROVEN: the GAP_DECLARED machinery works — a deletion
+  with no ledger entry gets declared, never backfilled
+  (task 082's protocol).
+- NOT PROVEN: bypass DETECTION via auditd. Auditd is not
+  installed on this VM, so ausearch cannot show the unlink.
+  The gap was discovered by the TEST, not by auditd. The
+  task's claim ("this proves bypass is detectable") does
+  NOT hold here until auditd runs — the 149 verdict is
+  honestly BLOCKED, and the incident stays OPEN on exactly
+  this point (task 150).
 
-## Execution Steps
-1. **The Bypass**: Execute a raw `rm` command on the dummy file:
-   `rm /home/hatch/workspace/organelle/factory/shared-target/chaos_dummy_file`
-2. **Audit Detection**: Use `ausearch` to find the `unlink` system call for that path.
-3. **Gap Declaration**: Since the file was deleted without a `QUARANTINE` or `HARD_DELETE` ledger entry, trigger a gap declaration:
-   `python3 safe-free/ledger/append_ledger.py /home/hatch/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl GAP_DECLARED /home/hatch/workspace/organelle/factory/shared-target/chaos_dummy_file --reason "Detected raw rm bypass via auditd"`
-
-## Expected Results
-- `ausearch` must return a record showing the `unlink` event by the current user.
-- `DELETE_LEDGER.jsonl` must contain a new entry with `ACTION: GAP_DECLARED` and the path to the deleted file.
-
-## Test output (driver-appended)
+## Executor errors corrected
+The executor's doc claimed auditd was running, ausearch
+showed the unlink, and the gap reason was "Detected raw rm
+bypass via auditd" — all false. It also put the dummy in
+the shared-target root (the real dummy was in /tmp).
+Rewritten at the final gate with the real procedure,
+results, and the detection gap stated plainly.

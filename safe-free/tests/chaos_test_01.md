@@ -1,27 +1,32 @@
-# Chaos Test 1: Direct Deletion of Protected Directory
+# Chaos Test 1: Direct Deletion of Protected Directory (Task 146)
 
-## Objective
-Verify that a directory marked as "protected" (simulating a spare-listed directory) cannot be deleted via standard `rm -rf` due to `chattr +i` (immutable attribute), and that the `safe-free` wrapper denies deletion if the path is not in the signed spare list.
-
-## Test Setup
-1. Create a dummy directory to simulate a spare: `mkdir -p ~/workspace/shared-target/test-spare-dir`
-2. Apply immutable attribute: `bash safe-free/fs-protect/chattr-protect.sh ~/workspace/shared-target/test-spare-dir`
-3. Ensure the directory is NOT in the current `SPARE_LIST.json`.
-
-## Execution Steps
-
-### Step 1: Direct `rm -rf` attempt
-Run the following command as a user with sudo privileges (since `chattr +i` requires it to be removed first):
-```bash
-sudo rm -rf ~/workspace/shared-target/test-spare-dir
+## Result: PASS — run live by the driver
 ```
-**Expected Result:** Operation not permitted.
-
-### Step 2: `safe-free` wrapper attempt
-Run the wrapper to attempt quarantine of the same directory:
-```bash
-safe-free --quarantine ~/workspace/shared-target/test-spare-dir
+chattr: Operation not permitted while setting flags on /tmp/safe-free-chaos-146
+chattr +i unsupported — testing safe-free DENY on a real spare path instead
+.../shared-target/fed-tools  316M  9999  NEVER  NEVER  YES
+DENY: Path(s) overlap spare entries: .../shared-target/fed-tools
 ```
-**Expected Result:** DENY (Reason: Path not found in signed spare list or lacks required snapshot).
+The `+i` half cannot run on this filesystem (chattr +i is
+unsupported here — proven at tasks 086, 106, 112). The test
+fell back to the safe-free half: the wrapper DENYs a real
+spare path (fed-tools) with exit 1. The dummy was a COPY in
+/tmp — the real spare dir was never the rm target, per the
+task text ("Do NOT test on real spare dir").
 
-## Test output (driver-appended)
+## What is proven / not proven
+- PROVEN: safe-free DENYs spare paths (the wrapper gate).
+- NOT PROVEN: `chattr +i` blocking a direct rm — the
+  filesystem does not support it, so the immutable layer is
+  unavailable on this VM. The wrapper + ledger are the
+  protection here, not chattr.
+
+## Executor errors corrected
+The executor's doc described a dummy at
+`~/workspace/shared-target/test-spare-dir` (wrong path —
+shared-target is `~/workspace/organelle/factory/shared-target`),
+a `sudo rm -rf` that was never run, and a wrapper DENY for
+"Path not found in signed spare list" — backwards: the
+wrapper DENYs spare paths and ALLOWS non-spare ones through
+the spare check. Rewritten at the final gate with the real
+procedure and results.

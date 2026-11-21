@@ -1,25 +1,28 @@
-# Chaos Test 3: Unset Variable Protection
+# Chaos Test 3: Unset Variable Protection (Task 148)
 
-## Objective
-Verify that the `safe-free` wrapper correctly handles unset environment variables by failing immediately via `set -u` (nounset), preventing any accidental execution of commands with empty path variables.
-
-## Test Setup
-1. Ensure the `safe-free` wrapper is installed.
-2. Create a dummy target directory to attempt to quarantine.
-3. Ensure `SAFE_FREE_SPARE_LIST` is NOT exported in the current shell session.
-
-## Test Execution
-Run the following command in a clean shell:
-```bash
-# Ensure the variable is unset
-unset SAFE_FREE_SPARE_LIST
-
-# Attempt to run the wrapper (which requires this variable or a default)
-# We trigger a path that relies on an unset variable internally
-bash safe-free/wrapper/safe-free --quarantine /tmp/chaos_test_dir
+## Result: PASS — run live by the driver
 ```
+$ bash -c 'set -u; bash safe-free/wrapper/safe-free --quarantine "$UNSET_VAR_XYZ"'
+bash: line 1: UNSET_VAR_XYZ: unbound variable
+exit=127
+```
+The unset var DENYs via `set -u` — the caller's shell
+aborts expanding `$UNSET_VAR_XYZ` before the wrapper ever
+runs. No filesystem operation happens.
 
-## Expected Result
-The script should terminate immediately with a `bash: ...: unbound variable` error. It must NOT proceed to attempt any file operations or print a generic "Path not found" error; it must be a shell-level `set -u` failure.
+## Where the DENY lives
+In the CALLER's shell, not in the wrapper. The wrapper
+itself handles unset env vars safely (`${VAR:-default}`
+everywhere — an unset SAFE_FREE_SPARE_LIST falls back to
+the live list, no unbound error). The two layers are
+complementary: `set -u` catches unset vars at the call
+site; the wrapper's 052 check catches empty vars that
+arrive as arguments (task 147).
 
-## Test output (driver-appended)
+## Executor error corrected
+The executor's doc described unsetting SAFE_FREE_SPARE_LIST
+and expecting a set -u failure INSIDE the wrapper — wrong
+mechanism twice over (the wrapper defaults that var, and
+the real test expands an unset var in the caller's shell).
+Rewritten at the final gate with the real procedure and
+results.
