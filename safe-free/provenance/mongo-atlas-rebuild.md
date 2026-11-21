@@ -62,3 +62,32 @@ The 118 executor reached the same UNKNOWN verdict but its
 doc was two lines with no literal `rebuild_cmd` key (the
 check failed) and no search evidence. This document is the
 orchestrator's searched version.
+
+## Source verification (task 119) — source intact
+Verified Nov 20 by the orchestrator. Full detail in
+`safe-free/tests/mongo-atlas-source-verify.md`.
+
+- `git status` in `~/workspace/mongo-atlas/`: `fatal: not a
+  git repository (or any parent up to mount point /home)`.
+- `git log -1`: the same fatal. The source is NOT in git,
+  so the task's git steps cannot produce a commit hash —
+  there is no commit to record. (The 119 executor's draft
+  assumed a clean git tree; wrong.)
+- File list: 81 source files (excluding `target*/` build
+  artifacts), all present: `Cargo.toml`, `Cargo.lock`,
+  `src/main.rs`, `FREE-TIER-LIMITS.md`, the full `job2/`
+  set (spec, pick, build report, tooling notes, driver
+  probe, toolchain probe, receipts-mirror crate + tests),
+  `sections/` (01-02, 03-05, 06-practical, SOURCES).
+- `src/main.rs`: 47 lines, complete (ends `Ok(())`), sha256
+  `fc61951e59856989a45c45597c923f1e6c0193e0621c0750611777d7699dbd5b`.
+- `Cargo.toml` sha256 `f03d511fc21c025e40ca0ec028a5a25f1339142420eeee55f1a077be03fd92de`;
+  `Cargo.lock` sha256 `f345525a9e6a4656d6d038980b30299cba4cf302dff9e0cb4cc4796db8b87414`.
+- Signature spot-checks: `pl wsign verify` OK on
+  `FREE-TIER-LIMITS.md`, `job2/BUILD-REPORT.md`,
+  `sections/SOURCES.md`.
+
+Verdict: source intact by file evidence. No source_commit
+is recordable (no git repo) — the mongo-atlas provenance
+record must carry `source_commit: NO_GIT_REPO`, not an
+invented hash.
