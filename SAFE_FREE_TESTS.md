@@ -835,3 +835,13 @@ chattr +i unsupported on this filesystem
 ```
 RESULT: BLOCKED
 
+## Task 112 — live bench dirs +i
+```text
+---------------------- /home/hatch/workspace/organelle/factory/shared-target/fed-tools
+---------------------- /home/hatch/workspace/organelle/factory/shared-target/losttech-w2-j1-bench
+---------------------- /home/hatch/workspace/organelle/factory/shared-target/losttech-w4-j2
+---------------------- /home/hatch/workspace/organelle/factory/shared-target/losttech-w6-bench
+Not all live bench dirs are +i (builds may be live) — documented, not forced.
+```
+RESULT: BLOCKED
+
