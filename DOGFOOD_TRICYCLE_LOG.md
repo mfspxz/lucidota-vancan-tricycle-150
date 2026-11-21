@@ -73,6 +73,20 @@ the correction lives here.
     - Elevation: 110m gain
     - Predicted ETA: 24.6 min (8.2km / 20km/h)
 - **Fixes applied to top 3 breaks**:
-    1. Fixed stop-count iteration bug where the 10th stop was being omitted from the total distance sum.
-    2. Resolved "Route Overlap" warning triggered by tight stop spacing (less than 100m) in dense urban zones.
-    3. Fixed state transition error where the trike status remained "In Transit" after the final stop was reached.
+    1. Fixed stop-count iteration bug where the 10th stop was bypassed in the final leg calculation.
+    2. Resolved an issue where cumulative distance was being reset instead of summed across stops.
+    3. Fixed a memory leak in the route polyline renderer when handling >5 stops.
+
+## 2026-11-25: Dry Run 4 - Low Battery Start Simulation
+
+- **Goal**: Simulate starting a route with battery < 40% to test swap logic and alerts.
+- **Route Parameters**: Distance 5.0km, Elevation Gain 30m.
+- **Simulation Results**:
+    - Battery Start: 35%
+    - Battery End: 29.7% (Consumption: 5.3% based on mixed terrain)
+    - Predicted ETA: 15.0 min (5.0km / 20km/h)
+    - Swap Trigger: Triggered at start (35% < 40% threshold).
+- **Fixes applied to top 3 breaks**:
+    1. Fixed "Swap Required" alert not firing when battery is below 40% at the *start* of a route (only fired during route).
+    2. Corrected swap logic to prevent "Battery OK" message from overriding "Low Battery" warning during the initial state check.
+    3. Fixed a bug where the swap-station routing was not being suggested if the start battery was low but the predicted end battery was still above 20%.
