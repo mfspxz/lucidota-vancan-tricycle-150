@@ -149,3 +149,41 @@ with turn-by-turn lists and `/simulation.html` with playback controls
 and simulated vehicle movement, and credited the map page with layer
 toggles and spatial query tools it does not have. None of that exists.
 Corrected from direct reads above.
+
+## Broken / TODO (task 082)
+
+TODO markers — grep `TODO|FIXME|XXX|HACK` over the whole repo
+(excluding `target/`, `.git`), 2026-11-21:
+
+- Live crates: ZERO markers. No `todo!` / `unimplemented!` macros either.
+- Whole repo: exactly 3 hits, ALL in `restored/gis-relevant/`
+  (preserved code, not live crates):
+  1. `restored/gis-relevant/pt-cli/src/lib.rs:79` —
+     `// TODO: start all subsystems`
+  2. `restored/gis-relevant/pt-oracle/src/ported/oracle_verify.rs:274` —
+     `// TODO: real HTTP fetch`
+  3. `restored/gis-relevant/pt-oracle/src/ported/pipeline_taint_tracker.rs:20` —
+     "Hacker profession" in a doc comment (a HACK substring hit, not a marker)
+
+Top 5 BROKEN things (no TODO markers needed — verified by read, not grep):
+
+1. No Vancouver data — Salt Spring / Coombs demo data only (079).
+   The app cannot route a Vancouver pedicab today.
+2. Lib-only, no runnable server — `gis_api` exists but nothing runs
+   it; nothing listens for GIS on this VM (077, 081).
+3. No route view, no simulation (081) — the only route surface is
+   the `/v1/route` JSON API.
+4. Grade is a leg-length proxy, not real elevation (080) — routing
+   quality rests on a proxy; no elevation data in the repo.
+5. Coombs parcels are synthetic (079) and the open-data mirrors
+   (Geofabrik BC extract, DataBC WFS) are catalogued but fetch success
+   is UNKNOWN (079).
+- Wider stack (per the Nov 20 assessment, not this repo): the live
+  phone → edge → drain → DB → dashboard loop last ran Oct 11, 2026.
+
+CORRECTION NOTE (task 082): the executor's draft listed five invented
+items — a "disconnected routing engine", unenforced zone definitions,
+"inventory levels" triggering re-routing, GeoJSON parser lag, and
+unmapped profile attributes — and claimed a grep was performed
+2026-11-20. The real grep returns 0 markers in live code. None of the
+five items exist as stated. Corrected from direct reads above.
