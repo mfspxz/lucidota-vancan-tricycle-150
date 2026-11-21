@@ -19,10 +19,17 @@ pub enum PayoutError {
 
 /// split_payout calculates the distribution of redeemed deposits.
 /// This function implements the deterministic payout rules.
-/// 
+///
 /// Rule: Canner always receives exactly 69% of total redeemed.
 /// Rule: Any negative payout result is a DENY.
 /// Rule: Canner percent != 69 is a DENY (Oracle Gate).
+///
+/// Rounding (task 043): all shares use integer floor division —
+/// canner = floor(total * 69 / 100), driver = floor(total * 21 / 100).
+/// VanCan is NOT floor(total * 10 / 100): it takes the remainder,
+/// total - canner - driver, so the fractional cents lost to flooring
+/// (0.9 + 0.1 on a 10c split) land in VanCan's share and the sum
+/// always equals the total exactly. No floats anywhere.
 pub fn split_payout(total_redeemed: i64, canner_pct: u8) -> Result<Payout, PayoutError> {
     // Oracle Gate: canner percent != 69 = DENY
     // This is a new pure function implementation, NOT the pt-oracle crate.
@@ -114,6 +121,20 @@ mod tests {
         assert_eq!(res.driver_cents, 0);
         assert_eq!(res.vancan_cents, 0);
         assert_eq!(res.total_redeemed, 0);
+    }
+
+    #[test]
+    fn test_one_can() {
+        // Task 043: 1 can = 10c -> canner 6, driver 2, vancan 2.
+        // Rounding: floor(10 * 69 / 100) = floor(6.9) = 6;
+        // floor(10 * 21 / 100) = floor(2.1) = 2;
+        // vancan = 10 - 6 - 2 = 2 (the 0.9 + 0.1 remainders).
+        let total = 1 * 10;
+        let res = split_payout(total, 69).unwrap();
+        assert_eq!(res.canner_cents, 6);
+        assert_eq!(res.driver_cents, 2);
+        assert_eq!(res.vancan_cents, 2);
+        assert_eq!(res.total_redeemed, 10);
     }
 
     fn test_zero_amount() {
