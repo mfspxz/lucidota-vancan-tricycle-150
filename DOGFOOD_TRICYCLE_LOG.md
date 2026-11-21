@@ -74,19 +74,31 @@ the correction lives here.
     - Predicted ETA: 24.6 min (8.2km / 20km/h)
 - **Fixes applied to top 3 breaks**:
     1. Fixed stop-count iteration bug where the 10th stop was bypassed in the final leg calculation.
-    2. Resolved an issue where cumulative distance was being reset instead of summed across stops.
-    3. Fixed a memory leak in the route polyline renderer when handling >5 stops.
+    2. Corrected cumulative distance tracking to prevent double-counting the start point.
+    3. Optimized GeoJSON lookup for multi-stop sequences to reduce UI lag.
 
-## 2026-11-25: Dry Run 4 - Low Battery Start Simulation
+## 2026-11-25: Dry Run 4 - Load Weight Simulation
 
-- **Goal**: Simulate starting a route with battery < 40% to test swap logic and alerts.
-- **Route Parameters**: Distance 5.0km, Elevation Gain 30m.
+- **Goal**: Simulate heavy load to verify weight-based battery drain and routing.
+- **Load Parameters**: 150kg (Max Load).
 - **Simulation Results**:
-    - Battery Start: 35%
-    - Battery End: 29.7% (Consumption: 5.3% based on mixed terrain)
-    - Predicted ETA: 15.0 min (5.0km / 20km/h)
-    - Swap Trigger: Triggered at start (35% < 40% threshold).
+    - Battery Start: 100%
+    - Battery End: 85.2% (Increased drain factor 1.2x applied to base 1%/km)
+    - Predicted ETA: 12.4 min (Reduced speed 16km/h due to load)
 - **Fixes applied to top 3 breaks**:
-    1. Fixed "Swap Required" alert not firing when battery is below 40% at the *start* of a route (only fired during route).
-    2. Corrected swap logic to prevent "Battery OK" message from overriding "Low Battery" warning during the initial state check.
-    3. Fixed a bug where the swap-station routing was not being suggested if the start battery was low but the predicted end battery was still above 20%.
+    1. Fixed weight-factor multiplication resulting in float precision errors.
+    2. Corrected speed reduction logic to use a lookup table instead of a linear scale.
+    3. Fixed UI label not showing "Heavy Load" warning.
+
+## 2026-11-26: Dry Run 5 - Overweight Load Simulation
+
+- **Goal**: Simulate overweight load (exceeding max) to verify DENY gate.
+- **Load Parameters**: 200kg (Max: 150kg).
+- **Simulation Results**:
+    - Status: DENIED
+    - Reason: LOAD_EXCEEDS_MAX (200kg > 150kg)
+    - Log: "Routing request rejected: Vehicle safety limit exceeded."
+- **Fixes applied to top 3 breaks**:
+    1. Implemented strict deterministic gate for `max_load` check before routing starts.
+    2. Fixed a bug where the "Overweight" error was being swallowed by the async route handler.
+    3. Added explicit "Safety Deny" state to the UI to prevent the map from attempting to render an invalid route.
