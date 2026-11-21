@@ -137,6 +137,20 @@ mod tests {
         assert_eq!(res.total_redeemed, 10);
     }
 
+    #[test]
+    fn test_333c() {
+        // Task 044: 333c -> canner 229, driver 69, vancan 35. Sum = 333.
+        // floor(333 * 69 / 100) = floor(229.77) = 229;
+        // floor(333 * 21 / 100) = floor(69.93) = 69;
+        // vancan = 333 - 229 - 69 = 35.
+        let res = split_payout(333, 69).unwrap();
+        assert_eq!(res.canner_cents, 229);
+        assert_eq!(res.driver_cents, 69);
+        assert_eq!(res.vancan_cents, 35);
+        assert_eq!(res.canner_cents + res.driver_cents + res.vancan_cents, 333);
+        assert_eq!(res.total_redeemed, 333);
+    }
+
     fn test_zero_amount() {
         let res = split_payout(0, 69).unwrap();
         assert_eq!(res.canner_cents, 0);
