@@ -852,3 +852,54 @@ exit=0
 ```
 RESULT: PASS
 
+## Task 126 — verify_rebuild allow/deny
+```text
+matching hashes:
+DENY: Output hash provided but output_path missing
+exit=1
+mismatched hashes:
+DENY: Output hash provided but output_path missing
+exit=1
+```
+RESULT: FAIL
+
+## Task 126 (retry) — verify_rebuild allow/deny
+```text
+matching hashes:
+DENY: Output hash provided but output_path missing
+exit=1
+mismatched hashes:
+DENY: Output hash provided but output_path missing
+exit=1
+matching hashes:
+DENY: Output hash provided but output_path missing
+exit=1
+mismatched hashes:
+DENY: Output hash provided but output_path missing
+exit=1
+```
+RESULT: FAIL
+
+## Task 126 (retry) — verify_rebuild allow/deny
+```text
+matching hashes:
+DENY: Output hash provided but output_path missing
+exit=1
+mismatched hashes:
+DENY: Output hash provided but output_path missing
+exit=1
+matching hashes:
+DENY: Output hash provided but output_path missing
+exit=1
+mismatched hashes:
+DENY: Output hash provided but output_path missing
+exit=1
+matching hashes:
+ALLOW
+exit=0
+mismatched hashes:
+DENY: output_hash is not a 64-hex sha256: 'DIFFERENT'
+exit=1
+```
+RESULT: PASS
+

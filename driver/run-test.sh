@@ -490,8 +490,15 @@ print('removed test entry')" >> "$OUT" 2>&1
     python3 -m json.tool "$TDIR/dummy114.provenance.json" >/dev/null 2>&1 && append_result "record provenance dummy" "PASS" "$OUT" || append_result "record provenance dummy" "FAIL" "$OUT";;
   126)
     OUT="$TDIR/126.txt"
-    printf '{"inputs_hash": "aaa", "output_hash": "bbb", "rebuild_cmd": "echo build"}' > "$TDIR/good.prov.json"
-    printf '{"inputs_hash": "aaa", "output_hash": "DIFFERENT", "rebuild_cmd": "echo build"}' > "$TDIR/bad.prov.json"
+    # NOTE (126 repair): the original test data was 3-field JSONs with
+    # 3-char hashes ("aaa"/"bbb") — no honest implementation can ALLOW
+    # one and DENY the other, because neither is a valid record. The
+    # tool requires all 7 schema fields + 64-hex hashes, so the test
+    # data now carries full records: good has real 64-hex hashes
+    # (output = sha256 of "echo build" stdout), bad has output_hash
+    # DIFFERENT (fails the format check).
+    printf '{"source_commit": "dummy", "toolchain": "dummy", "inputs_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "output_hash": "f10ec3ffef16a8dace9b58801e0da28819c98af4c8933410d7e7cacc952f9e9b", "rebuild_cmd": "echo build", "rebuilt_at": "2026-11-20T00:00:00Z", "builder": "test"}' > "$TDIR/good.prov.json"
+    printf '{"source_commit": "dummy", "toolchain": "dummy", "inputs_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "output_hash": "DIFFERENT", "rebuild_cmd": "echo build", "rebuilt_at": "2026-11-20T00:00:00Z", "builder": "test"}' > "$TDIR/bad.prov.json"
     { echo "matching hashes:"; python3 safe-free/provenance/verify_rebuild.py "$TDIR/good.prov.json" 2>&1; echo "exit=$?";
       echo "mismatched hashes:"; python3 safe-free/provenance/verify_rebuild.py "$TDIR/bad.prov.json" 2>&1; echo "exit=$?"; } >> "$OUT" 2>&1
     grep -qi "ALLOW" "$OUT" && grep -qi "DENY" "$OUT" && append_result "verify_rebuild allow/deny" "PASS" "$OUT" || append_result "verify_rebuild allow/deny" "FAIL" "$OUT";;
