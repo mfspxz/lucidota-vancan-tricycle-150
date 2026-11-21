@@ -210,8 +210,9 @@ fn denied(
 }
 
 /// Pure deterministic routing. Origin/destination are (lat, lon) degrees.
-/// Distance is Manhattan over degrees x 111 km/deg — a flat-earth
-/// approximation for this module, not a road-network route.
+/// Distance is the equirectangular straight line (1 deg lat = 111 km,
+/// 1 deg lon at 49N = 72.8 km) — honest geography for this module,
+/// not a road-network route.
 pub fn route_tricycle(
     origin: (f64, f64),
     destination: (f64, f64),
@@ -251,9 +252,14 @@ pub fn route_tricycle(
         warnings.push("grade exceeds policy max; no alternative, route kept".to_string());
     }
 
-    let dx = (origin.0 - destination.0).abs();
-    let dy = (origin.1 - destination.1).abs();
-    let distance_km = (dx + dy) * 111.0;
+    // Distance: equirectangular straight line (1 deg lat = 111 km,
+    // 1 deg lon at 49N = 72.8 km). Replaced the Manhattan x 111 km/deg
+    // approximation at task 122: Manhattan overstates east-west legs
+    // by ~52%, and the simulation (GIS_SIMULATION.md) measures honest
+    // geography. Straight-line legs, not road-routed distance.
+    let dx_km = (origin.0 - destination.0).abs() * 111.0;
+    let dy_km = (origin.1 - destination.1).abs() * 72.8;
+    let distance_km = (dx_km * dx_km + dy_km * dy_km).sqrt();
     // Oracle gate (energy): low battery AND long trip is DENYed — a
     // swap or charging stop is required first.
     if let oracle_gates::GateVerdict::Deny(reason) = oracle_gates::energy_gate(
@@ -372,10 +378,14 @@ mod tests {
 
     #[test]
     fn test_insufficient_energy() {
-        // Manhattan dist: 0.2 deg x 111 = 22.2 km. Drain 1.0%/km = 22.2%.
-        // Battery 21% is above the 20% swap threshold (so the swap gate
-        // does not fire) but below the 22.2% drain.
-        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 100, 21, &test_policy(), &ctx(false, 0.0, false));
+        // Equirectangular dist: dx 0.16 deg lat x 111 = 17.76 km,
+        // dy 0.16 deg lon x 72.8 = 11.648 km; hypot = 21.238 km.
+        // Drain 1.0%/km = 21.238%. Battery 21% is above the 20%
+        // swap threshold (so the swap gate does not fire) but below
+        // the 21.238% drain. (Task 122: route lengthened from 0.1
+        // to 0.16 deg — the old Manhattan 22.2 km became 13.27 km
+        // under honest geography, which no longer isolates this gate.)
+        let route = route_tricycle((0.0, 0.0), (0.16, 0.16), 100, 21, &test_policy(), &ctx(false, 0.0, false));
         assert!(!route.is_feasible);
         assert_eq!(route.reason_code, Some("INSUFFICIENT_ENERGY"));
     }
@@ -397,13 +407,15 @@ mod tests {
         let start = (49.2827, -123.1207);
         let end = (49.2850, -123.1100);
         let res = route_tricycle(start, end, 20, 80, &test_policy(), &ctx(false, 0.0, false));
-        // dx 0.0023 + dy 0.0107 = 0.0130 deg x 111 = 1.443 km.
-        assert!((res.distance_km - 1.443).abs() < 1e-9);
-        // eta: 1.443 / 20 x 60 = 4.329 min.
-        assert!((res.eta_min - 4.329).abs() < 1e-9);
+        // Equirectangular: dx 0.0023 deg lat x 111 = 0.2553 km,
+        // dy 0.0107 deg lon x 72.8 = 0.77896 km; hypot = 0.819730 km.
+        // (Task 122: replaced the Manhattan 1.443 km approximation.)
+        assert!((res.distance_km - 0.819730).abs() < 1e-6);
+        // eta: 0.819730 / 20 x 60 = 2.459 min.
+        assert!((res.eta_min - 2.459189).abs() < 1e-6);
         assert_eq!(res.elevation_gain_m, 0.0);
-        // battery: 1.443 km x 1.0%/km = 1.443%.
-        assert!((res.battery_used_pct - 1.443).abs() < 1e-9);
+        // battery: 0.819730 km x 1.0%/km = 0.819730%.
+        assert!((res.battery_used_pct - 0.819730).abs() < 1e-6);
         assert_eq!(res.waypoints, vec![start, end]);
         assert!(!res.warnings.is_empty());
         assert!(res.is_feasible);
@@ -780,9 +792,12 @@ mod tests {
 
     #[test]
     fn test_car_eta_is_comparison_only() {
-        // 0.01, 0.01 -> 0.02 deg x 111 = 2.22 km. Tricycle at 20 km/h
-        // is 6.66 min; car at 50 km/h is 2.664 min. Both are reported
-        // on the Route so the caller logs car_eta vs tricycle_eta.
+        // Equirectangular: dx 0.01 deg lat x 111 = 1.11 km,
+        // dy 0.01 deg lon x 72.8 = 0.728 km; hypot = 1.3274 km.
+        // Tricycle at 20 km/h is 3.982 min; car at 50 km/h is
+        // 1.593 min. Both are reported on the Route so the caller
+        // logs car_eta vs tricycle_eta. (Task 122: was 2.22 km /
+        // 6.66 / 2.664 min under the Manhattan approximation.)
         let route = route_tricycle(
             (0.0, 0.0),
             (0.01, 0.01),
@@ -792,8 +807,8 @@ mod tests {
             &ctx(false, 0.0, false),
         );
         assert!(route.is_feasible);
-        assert!((route.eta_min - 6.66).abs() < 0.01);
-        assert!((route.car_eta_min - 2.664).abs() < 0.01);
+        assert!((route.eta_min - 3.982).abs() < 0.01);
+        assert!((route.car_eta_min - 1.593).abs() < 0.01);
         assert!(route.car_eta_min < route.eta_min);
     }
 

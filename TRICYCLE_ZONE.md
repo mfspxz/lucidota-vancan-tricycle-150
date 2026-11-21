@@ -1,38 +1,60 @@
 # Tricycle Zone Definitions
 
-This document defines the routing constraints for the Tricycle GIS application. It distinguishes between zones accessible by tricycles and those restricted to cars (car-only). These definitions are based on simulation parameters for the GIS environment.
+Which streets a tricycle may ride, and which are car-only. Based on
+the simulation scenarios and the City of Vancouver's official open
+data (bikeways: 3,774 segments, 130 named bikeways; public streets:
+17,073 features — pulled 2026-11-21), not on invented names.
 
-## Zone Classification Rules
+## Rules (from TRICYCLE_PROFILE.json)
 
-1. **Tricycle-OK**: All residential side-streets, bike lanes, and designated low-traffic zones.
-2. **Car-Only**: Major arterial roads, highways, and high-speed transit corridors where tricycle operation is prohibited or unsafe.
+- **Tricycle-OK:** roads a trike can actually ride — bikeways and
+  residential streets, max speed 20 km/h, no road with a speed limit
+  over 60 km/h unless it has a bike lane.
+- **Car-only:** highways and motorways (profile `forbidden_features`),
+  and any road over 60 km/h without a bike lane.
 
-## Street Access Map
+## Tricycle-OK streets (real, from CoV data)
 
-| Street/Zone Name | Access Level | Reason |
-| :--- | :--- | :--- |
-| Residential Loop A | Tricycle-OK | Low speed, residential |
-| Residential Loop B | Tricycle-OK | Low speed, residential |
-| Main Arterial Way | Car-Only | High speed, arterial |
-| Industrial Bypass | Car-Only | High speed, heavy vehicle traffic |
-| Community Path 1 | Tricycle-OK | Dedicated light vehicle path |
-| Community Path 2 | Tricycle-OK | Dedicated light vehicle path |
-| Central Expressway | Car-Only | Highway restriction |
+| Bikeway / street | CoV segments | Why it is here |
+|---|---|---|
+| Ontario | 109 | Scenario B's corridor (False Creek to QE Park) |
+| Seaside | 121 | Scenario A's corridor (Coal Harbour waterfront) |
+| Adanac | 65 | Downtown east-west bikeway |
+| 10th Ave | 68 | Downtown east-west bikeway |
+| Heather | 109 | North-south bikeway, west side |
+| Yukon | 65 | North-south bikeway, west side |
 
-## Simulation Hubs
+The full tricycle-OK set is the 130 named bikeways in the CoV
+bikeways dataset (3,774 segments). Residential streets (13,172 in
+the CoV public-streets data) are tricycle-OK by default under the
+profile: no highway, speed limit 60 or under. The fastest speed
+limit on any CoV bikeway segment is 60 km/h — no bikeway in the
+data exceeds the profile's limit.
 
-The following hub locations are used for simulation routing and agent coordination.
+## Car-only streets (real, from CoV data)
 
-| Hub Name | Latitude | Longitude | Hours of Operation |
-| :--- | :--- | :--- | :--- |
-| North Hub | 45.523062 | -122.676482 | 08:00 - 20:00 |
-| South Hub | 45.516500 | -122.678000 | 08:00 - 20:00 |
-| East Hub | 45.520000 | -122.660000 | 08:00 - 20:00 |
-| West Hub | 45.520000 | -122.690000 | 08:00 - 20:00 |
-| Central Hub | 45.521000 | -122.675000 | 24/7 |
+| Street | CoV street use | Why car-only |
+|---|---|---|
+| Grandview Hwy (N/S) | Arterial / Secondary Arterial | Highway — profile forbids highways |
+| Trans Canada Hwy (3400 block) | Residential (in the data) | Highway — profile forbids highways |
+| Lougheed Hwy (3400 block) | Arterial | Highway — profile forbids highways |
 
-## Simulation Constraints
+Granville Bridge is an Arterial in the CoV data, not a highway;
+whether a trike may cross it is a policy call, not a data call —
+the profile does not forbid it, so it is NOT listed car-only here.
 
-- **Routing Engine**: The router must filter out 'Car-Only' segments when calculating paths for tricycle agents.
-- **Validation**: Any path containing a 'Car-Only' segment for a tricycle agent must be flagged as INVALID.
-- **Simulation Mode**: These constraints apply to all GIS simulation runs to ensure realistic movement patterns.
+## Simulation hubs
+
+One hub is used in the simulation: the hub from Scenario C.
+
+| Hub | Latitude | Longitude | Hours |
+|---|---|---|---|
+| Hub C | 49.2827 | -123.1207 | NOT SPECIFIED — the simulation defines no operating hours |
+
+## Correction note
+
+The committed version of this file (tasks 116/117) listed invented
+street names ("Residential Loop A", "Main Arterial Way", "Central
+Expressway") and five hubs in Portland, Oregon with invented hours.
+All of it is replaced above with CoV data and the one real hub.
+The committed version stands in history; the correction lives here.
