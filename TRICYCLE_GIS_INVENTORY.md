@@ -203,3 +203,29 @@ inventory), and it failed the task's own check (no "NOT cans").
 Attempt 2 died on a NIM API disconnect (RemoteDisconnected) before
 any apply. The inventory was restored byte-identical and the two
 sentences above were written by the orchestrator.
+
+## Adapter verification (task 108)
+
+The adapter calls the existing GIS engine, not a duplicate engine.
+
+- Existing engine (verified at 078): custom Dijkstra shortest path
+  over a waypoint graph, crate `route`, exact call line:
+  `Graph::shortest(&self, from: &str, to: &str, profile: Profile) -> Option<Vec<String>>`
+  — `crates/route/src/lib.rs:69` in `~/workspace/gis`.
+  No OSRM, no GraphHopper, no QGIS, no Mapbox, no Google — grep
+  across the GIS repo returns 0 hits for all five.
+- No duplicate engine exists in this programme: grep over
+  `tricycle_router/` and `vancan/` for dijkstra / shortest path /
+  Graph returns 0 hits (verified 2026-11-21). The router holds gates,
+  weights, and telemetry only — no graph search of its own.
+- No adapter exists YET in this programme repo. `tricycle_router/`
+  is standalone pure code; it does not import or call the GIS engine.
+  The constraint for when the adapter is built (B2 GIS scenarios):
+  it MUST call `Graph::shortest` and MUST NOT reimplement routing.
+
+CORRECTION NOTE (task 108): the executor's attempt rewrote this whole
+205-line inventory down to 9 lines claiming the app uses "a custom
+OSRM engine" — false on both words (there is no OSRM, and the engine
+is custom Dijkstra, not OSRM). It also wrote a stray `gis/adapter.rs`.
+The inventory was restored byte-identical and the section above was
+written by the orchestrator; the stray was deleted.
