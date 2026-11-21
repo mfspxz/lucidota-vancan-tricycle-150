@@ -1062,3 +1062,15 @@ exit=1
 ```
 RESULT: PASS
 
+## Task 142 — resume all checks pass
+```text
+--- Safe-Free Pre-Rebuild Integrity Check ---
+dirty-tree: FAIL
+auditd: FAIL
+spare-list: PASS
+ledger: PASS
+RESULT: FAIL - Integrity check failed. HALTING rebuild.
+exit=1
+```
+RESULT: BLOCKED
+
