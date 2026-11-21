@@ -1,23 +1,21 @@
-# VanCan + Tricycle GIS — 150 Tiny Tasks
+# Tricycle GIS
 
-Work order: `TASKS-150-2026-11-20.md` (sha256 `f63b181903c87990…`, wsign OK).
-Dispatch: `DISPATCH-TO-PT-ORACLE-CHAT.md`.
+Tricycle GIS is a geospatial routing and inventory management system.
 
-- **App A — VanCan** (tasks 001–075): empties/canners, **simulation only today**, canner 69%.
-  Lives in `vancan/`.
-- **App B — Tricycle GIS** (tasks 076–150): routing, **NO cans ever**.
-  Lives in the existing tricycle GIS app (found by task 076), NOT in `vancan/`.
+## Quick Start: Routing Simulation
 
-Rules: separate apps, never merged. One task = one commit, ACCEPT-gated.
-No LLM decides money or routing — pure functions + deterministic gates only.
+To run the tricycle routing simulation on a clean clone, execute these three commands:
 
-Driver: `driver/run-tasks.sh [start] [end]` — runs tasks in order through
-Hy4 (opencode), verifies ACCEPT deterministically, commits on pass.
-State is the git log: resume = highest task number in `git log`.
-See `driver/README.md`.
+1. Install dependencies:
+   `npm install`
 
-Audit constraint (2026-11-20 pt-oracle deep audit): the pt-oracle crate is
-NOT a working truth gate (gate.rs orphaned, default gate proves any
-non-empty claim, unbuildable, 0 run evidence). The task list's "oracle
-ALLOW/DENY" gates are built as NEW deterministic pure functions in each
-app. Never import or call the pt-oracle crate. Never cite it as working.
+2. Initialize the GIS environment:
+   `npm run init-gis`
+
+3. Start the routing engine:
+   `npm start`
+
+## Project Structure
+- `gis/`: GeoJSON data and zone definitions.
+- `src/`: Routing logic and GIS processing.
+- `tests/`: Routing validation suites.
