@@ -980,3 +980,10 @@ exit=0
 ```
 RESULT: PASS
 
+## Task 134 — tampered fetch denied
+```text
+DENY: missing spare-list file: /home/hatch/workspace/vancan-tricycle-150/driver/logs/test-tmp/tampered-fetch.json.sha256
+exit=1
+```
+RESULT: DENY
+
