@@ -1,71 +1,101 @@
+//! tricycle_router — deterministic pedicab routing.
+//! Pure function: no LLM, no time, no randomness, no I/O.
+//! Policy is an input, not a baked-in rule: every limit is a knob the
+//! caller supplies. No presets live here; groupings get invented later.
+//! Telemetry (distance, eta, elevation, battery, warnings) is reported
+//! on every route; policy decides what is allowed.
+
+/// Policy knobs for one routing call. Every field is required — there is
+/// no preset and no default grouping. The caller supplies each value.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Policy {
+    /// Minimum battery pct to start a route. Below this, DENY.
+    pub min_battery_pct: u32,
+    /// Maximum load in kg. Above this, DENY.
+    pub max_load_kg: u32,
+    /// Battery drain pct per km on flat ground.
+    pub drain_per_km_flat_pct: f64,
+    /// Battery drain pct per km uphill.
+    pub drain_per_km_uphill_pct: f64,
+    /// Cruise speed km/h used for the eta estimate.
+    pub cruise_speed_kmh: f64,
+}
+
 #[derive(Debug, PartialEq, Clone)]
 pub struct Route {
-    pub path: Vec<(f64, f64)>,
-    pub distance_km: u32,
-    pub estimated_energy_cost_pct: u32,
+    pub waypoints: Vec<(f64, f64)>,
+    pub distance_km: f64,
+    pub eta_min: f64,
+    pub elevation_gain_m: f64,
+    pub battery_used_pct: f64,
+    pub warnings: Vec<String>,
     pub is_feasible: bool,
     pub reason_code: Option<&'static str>,
 }
 
-/// Pure deterministic routing function for Tricycle GIS.
-/// No LLM, no time, no randomness.
-/// 
-/// Logic:
-/// 1. Check battery: If battery_pct < 10, DENY (Low Battery).
-/// 2. Check load: If load_kg > 200, DENY (Overload).
-/// 3. Energy Cost: 1% battery per 2km base + (load_kg / 100)% per 2km.
-/// 4. Distance: Simple Manhattan distance for simulation purposes.
+fn denied(
+    reason: &'static str,
+    distance_km: f64,
+    battery_used_pct: f64,
+    warnings: Vec<String>,
+) -> Route {
+    Route {
+        waypoints: vec![],
+        distance_km,
+        eta_min: 0.0,
+        elevation_gain_m: 0.0,
+        battery_used_pct,
+        warnings,
+        is_feasible: false,
+        reason_code: Some(reason),
+    }
+}
+
+/// Pure deterministic routing. Origin/destination are (lat, lon) degrees.
+/// Distance is Manhattan over degrees x 111 km/deg — a flat-earth
+/// approximation for this module, not a road-network route.
 pub fn route_tricycle(
     origin: (f64, f64),
     destination: (f64, f64),
     load_kg: u32,
     battery_pct: u32,
+    policy: &Policy,
 ) -> Route {
-    if battery_pct < 10 {
-        return Route {
-            path: vec![],
-            distance_km: 0,
-            estimated_energy_cost_pct: 0,
-            is_feasible: false,
-            reason_code: Some("LOW_BATTERY"),
-        };
+    let mut warnings: Vec<String> = Vec::new();
+    // Elevation data is not available to this module: gain is reported
+    // as 0 and flagged, never invented.
+    warnings.push("elevation data unavailable; gain reported as 0".to_string());
+
+    if battery_pct < policy.min_battery_pct {
+        return denied("LOW_BATTERY", 0.0, 0.0, warnings);
+    }
+    if load_kg > policy.max_load_kg {
+        return denied("OVERLOAD", 0.0, 0.0, warnings);
     }
 
-    if load_kg > 200 {
-        return Route {
-            path: vec![],
-            distance_km: 0,
-            estimated_energy_cost_pct: 0,
-            is_feasible: false,
-            reason_code: Some("OVERLOAD"),
-        };
-    }
-
-    // Deterministic Manhattan distance calculation
     let dx = (origin.0 - destination.0).abs();
     let dy = (origin.1 - destination.1).abs();
-    let distance_km = ((dx + dy) * 111.0) as u32; // Rough approximation for simulation
+    let distance_km = (dx + dy) * 111.0;
+    let eta_min = if policy.cruise_speed_kmh > 0.0 {
+        distance_km / policy.cruise_speed_kmh * 60.0
+    } else {
+        0.0
+    };
+    // Flat-ground drain; the uphill rate applies only where grade is
+    // known, and grade is not known here, so the flat rate is used.
+    let battery_used_pct = distance_km * policy.drain_per_km_flat_pct;
 
-    // Energy calculation: base 1% per 2km + (load/100)% per 2km
-    // Cost = (dist / 2) * (1 + load/100)
-    let base_cost = distance_km / 2;
-    let load_penalty = (distance_km / 2) * (load_kg / 100);
-    let estimated_energy_cost_pct = base_cost + load_penalty;
-
-    if estimated_energy_cost_pct > battery_pct {
-        return Route {
-            path: vec![],
-            distance_km,
-            estimated_energy_cost_pct,
-            is_feasible: false,
-            reason_code: Some("INSUFFICIENT_ENERGY"),
-        };
+    if battery_used_pct > battery_pct as f64 {
+        return denied("INSUFFICIENT_ENERGY", distance_km, battery_used_pct, warnings);
     }
 
     Route {
-        path: vec![origin, destination],
+        waypoints: vec![origin, destination],
         distance_km,
-        estimated_energy_cost_pct,
+        eta_min,
+        elevation_gain_m: 0.0,
+        battery_used_pct,
+        warnings,
         is_feasible: true,
         reason_code: None,
     }
@@ -77,32 +107,113 @@ mod tests {
 
     #[test]
     fn test_battery_too_low() {
-        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 50, 5);
+        let policy = Policy {
+            min_battery_pct: 10,
+            max_load_kg: 200,
+            drain_per_km_flat_pct: 1.0,
+            drain_per_km_uphill_pct: 3.0,
+            cruise_speed_kmh: 20.0,
+        };
+        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 50, 5, &policy);
         assert!(!route.is_feasible);
         assert_eq!(route.reason_code, Some("LOW_BATTERY"));
     }
 
     #[test]
     fn test_overload() {
-        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 250, 80);
+        let policy = Policy {
+            min_battery_pct: 10,
+            max_load_kg: 200,
+            drain_per_km_flat_pct: 1.0,
+            drain_per_km_uphill_pct: 3.0,
+            cruise_speed_kmh: 20.0,
+        };
+        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 250, 80, &policy);
         assert!(!route.is_feasible);
         assert_eq!(route.reason_code, Some("OVERLOAD"));
     }
 
     #[test]
     fn test_insufficient_energy() {
-        // Dist approx 22km. Cost: (22/2) * (1 + 100/100) = 11 * 2 = 22%
-        // We provide 15% battery
-        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 100, 15);
+        // Manhattan dist: 0.2 deg x 111 = 22.2 km. Drain 1.0%/km = 22.2%.
+        // Battery offered is 15%.
+        let policy = Policy {
+            min_battery_pct: 10,
+            max_load_kg: 200,
+            drain_per_km_flat_pct: 1.0,
+            drain_per_km_uphill_pct: 3.0,
+            cruise_speed_kmh: 20.0,
+        };
+        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 100, 15, &policy);
         assert!(!route.is_feasible);
         assert_eq!(route.reason_code, Some("INSUFFICIENT_ENERGY"));
     }
 
     #[test]
     fn test_feasible_route() {
-        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80);
+        let policy = Policy {
+            min_battery_pct: 10,
+            max_load_kg: 200,
+            drain_per_km_flat_pct: 1.0,
+            drain_per_km_uphill_pct: 3.0,
+            cruise_speed_kmh: 20.0,
+        };
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &policy);
         assert!(route.is_feasible);
-        assert!(route.distance_km > 0);
-        assert!(route.estimated_energy_cost_pct < 80);
+        assert!(route.distance_km > 0.0);
+        assert!(route.eta_min > 0.0);
+        assert!(route.battery_used_pct < 80.0);
+        assert_eq!(route.waypoints.len(), 2);
+        assert_eq!(route.elevation_gain_m, 0.0);
+        assert!(!route.warnings.is_empty());
+    }
+
+    #[test]
+    fn test_route_returns_all_fields() {
+        let policy = Policy {
+            min_battery_pct: 10,
+            max_load_kg: 200,
+            drain_per_km_flat_pct: 1.0,
+            drain_per_km_uphill_pct: 3.0,
+            cruise_speed_kmh: 20.0,
+        };
+        let start = (49.2827, -123.1207);
+        let end = (49.2850, -123.1100);
+        let res = route_tricycle(start, end, 20, 80, &policy);
+        // dx 0.0023 + dy 0.0107 = 0.0130 deg x 111 = 1.443 km.
+        assert!((res.distance_km - 1.443).abs() < 1e-9);
+        // eta: 1.443 / 20 x 60 = 4.329 min.
+        assert!((res.eta_min - 4.329).abs() < 1e-9);
+        assert_eq!(res.elevation_gain_m, 0.0);
+        // battery: 1.443 km x 1.0%/km = 1.443%.
+        assert!((res.battery_used_pct - 1.443).abs() < 1e-9);
+        assert_eq!(res.waypoints, vec![start, end]);
+        assert!(!res.warnings.is_empty());
+        assert!(res.is_feasible);
+    }
+
+    #[test]
+    fn test_policy_knobs_change_outcome() {
+        // Same trip, two policies: a strict min-battery knob DENYs a trip
+        // the lenient knob allows. Policy is an input, not a fixed rule.
+        let strict = Policy {
+            min_battery_pct: 50,
+            max_load_kg: 200,
+            drain_per_km_flat_pct: 1.0,
+            drain_per_km_uphill_pct: 3.0,
+            cruise_speed_kmh: 20.0,
+        };
+        let lenient = Policy {
+            min_battery_pct: 10,
+            max_load_kg: 200,
+            drain_per_km_flat_pct: 1.0,
+            drain_per_km_uphill_pct: 3.0,
+            cruise_speed_kmh: 20.0,
+        };
+        let denied = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 30, &strict);
+        assert!(!denied.is_feasible);
+        assert_eq!(denied.reason_code, Some("LOW_BATTERY"));
+        let allowed = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 30, &lenient);
+        assert!(allowed.is_feasible);
     }
 }
