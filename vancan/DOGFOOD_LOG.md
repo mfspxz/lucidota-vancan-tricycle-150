@@ -65,3 +65,9 @@ Estimated 1000c (100 x 10c; glass counts 10c like cans — see the
 | Date | Lot ID | SIMULATED | Estimated | Depot | Rejected | Total | Canner (69%) | Driver (21%) | VanCan (10%) | Breaks |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2026-11-20 | SIM-002 | true | 1000c | 1000c | 0 items | 1000c | 690c | 210c | 100c | None |
+
+**Task 062: SIM RUN 2 FIX.** Run 2 recorded zero breaks (Breaks: None
+above), so there was nothing to fix. No code changed, no new features
+added. The one carried-over limitation from run 1 (static UIs show
+no live state binding) is still open and still out of scope for a
+fix pass — fixing it would be a new feature, not a fix.
