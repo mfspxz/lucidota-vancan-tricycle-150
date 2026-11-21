@@ -16,3 +16,39 @@ This checklist must be followed strictly and in the specified order when transit
 
 ## Verification
 Completion of this checklist should be logged in `safe-free/dirty-tree/WRITE_WINDOW_LOG.md`.
+
+## Pre-Rebuild Verification (Task 138)
+
+Before ANY rebuild (steps 6–7 above), verify all three —
+in this order. If ANY fails, **HALT**. Do NOT rebuild.
+Fail-closed.
+
+1. **Verify Spare List**: Run
+   `bash safe-free/dirty-tree/fetch-spare.sh` — must exit 0
+   ("fetched and verified").
+2. **Verify Ledger Chain**: Run
+   `python3 safe-free/ledger/verify_ledger.py
+   ~/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl`
+   — must print OK, exit 0.
+3. **Verify Auditd**: Run
+   `bash safe-free/auditd/check-auditd.sh` — must exit 0.
+   (Auditd is NOT installed on this VM — the check
+   currently reports BLOCKED, not OK. Until auditd runs,
+   this step HALTs every rebuild. That is the fail-closed
+   posture, not a bug to work around.)
+
+On HALT: do NOT proceed with the rebuild, do NOT attempt to
+bypass these checks, and report the failure in
+`SAFE_FREE_INCIDENT.md`. Once all three PASS: perform the
+rebuild with the approved toolchain, record provenance with
+`record_provenance.py`, and update the ledger with the
+REBUILD action.
+
+## Executor note (138 repair)
+The 138 executor rewrote this file from scratch, dropping
+the entire 137 ordered sequence. The 137 version was
+restored byte-identical from HEAD and the 138 section
+appended. The executor's 138 content itself was sound (the
+three checks + HALT) and is preserved above, with the
+auditd-not-installed reality added (its version assumed
+the auditd check can pass here — it cannot, see task 075).
