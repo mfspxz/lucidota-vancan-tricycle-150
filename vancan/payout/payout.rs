@@ -169,6 +169,20 @@ mod tests {
         assert_ne!(res.canner_cents, 69);
     }
 
+    #[test]
+    fn test_mix_cans_and_glass() {
+        // Task 046: Mix: 50 cans (500c) + 10 glass 10c (100c) = 600c
+        // -> canner 414, driver 126, vancan 60.
+        let cans: i64 = 50 * 10; // 500c
+        let glass: i64 = 10 * 10; // 100c
+        let total = cans + glass; // 600c
+        let res = split_payout(total, 69).unwrap();
+        assert_eq!(res.canner_cents, 414);
+        assert_eq!(res.driver_cents, 126);
+        assert_eq!(res.vancan_cents, 60);
+        assert_eq!(res.total_redeemed, 600);
+    }
+
     fn test_zero_amount() {
         let res = split_payout(0, 69).unwrap();
         assert_eq!(res.canner_cents, 0);
