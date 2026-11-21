@@ -668,6 +668,44 @@ mod tests {
     }
 
     #[test]
+    fn test_swap_denial_carries_swap_warning() {
+        // The swap stop is not only a reason code: the denied route
+        // must carry the swap warning in its telemetry so the caller
+        // sees what the rider has to do.
+        let route = route_tricycle(
+            (0.0, 0.0),
+            (0.05, 0.0),
+            50,
+            15,
+            &test_policy(),
+            &ctx(false, 0.0, false),
+        );
+        assert!(!route.is_feasible);
+        assert_eq!(route.reason_code, Some("SWAP_REQUIRED"));
+        assert!(route
+            .warnings
+            .iter()
+            .any(|w| w.contains("swap or charging stop required")));
+    }
+
+    #[test]
+    fn test_swap_gate_after_highway_gate() {
+        // Gate order: the highway gate fires before the energy gate
+        // (it needs no distance), so a low-battery long highway trip
+        // denies HIGHWAY_DENIED, not SWAP_REQUIRED.
+        let route = route_tricycle(
+            (0.0, 0.0),
+            (0.05, 0.0),
+            50,
+            15,
+            &test_policy(),
+            &ctx(true, 0.0, false),
+        );
+        assert!(!route.is_feasible);
+        assert_eq!(route.reason_code, Some("HIGHWAY_DENIED"));
+    }
+
+    #[test]
     fn test_car_eta_is_comparison_only() {
         // 0.01, 0.01 -> 0.02 deg x 111 = 2.22 km. Tricycle at 20 km/h
         // is 6.66 min; car at 50 km/h is 2.664 min. Both are reported
