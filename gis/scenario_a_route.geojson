@@ -1,0 +1,24 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "scenario": "Scenario A",
+        "description": "Standard Route Export",
+        "status": "SIMULATED"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-123.1207, 49.2827],
+          [-123.1215, 49.2835],
+          [-123.1220, 49.2840],
+          [-123.1230, 49.2830],
+          [-123.1210, 49.2810],
+          [-123.1207, 49.2827]
+        ]
+      }
+    }
+  ]
+}
