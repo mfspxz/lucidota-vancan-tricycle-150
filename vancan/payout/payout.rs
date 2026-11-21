@@ -195,6 +195,18 @@ mod tests {
         assert_eq!(res.total_redeemed, 10000);
     }
 
+    #[test]
+    fn test_negative_total_deny() {
+        // Task 048: Negative total -> DENY, no payout created.
+        // The Result is Err, so no Payout value exists at all.
+        let res = split_payout(-1, 69);
+        assert!(res.is_err());
+        assert_eq!(res, Err(PayoutError::NegativeAmount));
+        let res2 = split_payout(-500, 69);
+        assert!(res2.is_err());
+        assert_eq!(res2, Err(PayoutError::NegativeAmount));
+    }
+
     fn test_zero_amount() {
         let res = split_payout(0, 69).unwrap();
         assert_eq!(res.canner_cents, 0);
