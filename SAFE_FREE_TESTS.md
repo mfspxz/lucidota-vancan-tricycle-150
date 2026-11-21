@@ -910,3 +910,27 @@ build 2 hash: 5ecb427174a9ccf8bfb9504771c66426e3a4fd27db2eb0604a59240158e1c2eb
 ```
 RESULT: PASS
 
+## Task 129 — every spare entry has provenance or UNKNOWN
+```text
+entries: 7
+missing provenance: ['/home/hatch/workspace/organelle/factory/shared-target/fed-tools', '/home/hatch/workspace/organelle/factory/shared-target/losttech-w2-j1-bench', '/home/hatch/workspace/organelle/factory/shared-target/losttech-w4-j2', '/home/hatch/workspace/organelle/factory/shared-target/losttech-w6-bench']
+verdict: FAIL
+```
+RESULT: FAIL
+
+## Task 129 (retry) — every spare entry has provenance or UNKNOWN
+```text
+entries: 7
+missing provenance: ['/home/hatch/workspace/organelle/factory/shared-target/fed-tools', '/home/hatch/workspace/organelle/factory/shared-target/losttech-w2-j1-bench', '/home/hatch/workspace/organelle/factory/shared-target/losttech-w4-j2', '/home/hatch/workspace/organelle/factory/shared-target/losttech-w6-bench']
+verdict: FAIL
+```
+RESULT: FAIL
+
+## Task 129 (retry) — every spare entry has provenance or UNKNOWN
+```text
+entries: 7
+missing provenance: none
+verdict: PASS
+```
+RESULT: PASS
+
