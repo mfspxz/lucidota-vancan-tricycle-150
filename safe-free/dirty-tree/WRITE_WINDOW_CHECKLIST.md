@@ -52,3 +52,24 @@ appended. The executor's 138 content itself was sound (the
 three checks + HALT) and is preserved above, with the
 auditd-not-installed reality added (its version assumed
 the auditd check can pass here — it cannot, see task 075).
+
+## Write-Window Mirror Rule (Task 140)
+
+The mirror into the driver repo WAITS on the write window
+deliberately. There is no spare-list mirror in the driver
+repo today, and none is created to "fix" a halt.
+
+**DO NOT commit spare list into driver repo to "fix" halt. Use worktree / fetch.**
+
+The driver fetches the signed list at runtime via
+`fetch-spare.sh` (task 133) and verifies it before use. If
+the driver halts on a dirty tree, the fix is to commit the
+driver's own work — never to copy the spare list into the
+repo. (Task 132 picked fetch; worktree remains an allowed
+alternative, never used so far.)
+
+## Executor note (140 repair)
+The 140 executor rewrote this file from scratch (54→21
+lines), dropping the 137 sequence and the 138 section. The
+HEAD version was restored byte-identical and the 140
+section appended. Its bold line is preserved verbatim above.
