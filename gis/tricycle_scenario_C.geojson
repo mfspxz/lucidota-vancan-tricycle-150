@@ -1,0 +1,127 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Hub C",
+        "type": "hub",
+        "description": "Generic hub for Scenario C"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1207, 49.2827]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Stop 1",
+        "type": "residential"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1250, 49.2850]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Stop 2",
+        "type": "commercial"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1150, 49.2850]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Stop 3",
+        "type": "residential"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1250, 49.2800]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Stop 4",
+        "type": "commercial"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1150, 49.2800]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Stop 5",
+        "type": "residential"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1300, 49.2827]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Stop 6",
+        "type": "commercial"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1100, 49.2827]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Stop 7",
+        "type": "residential"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1207, 49.2900]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Stop 8",
+        "type": "commercial"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1207, 49.2750]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Stop 9",
+        "type": "residential"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1300, 49.2900]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Stop 10",
+        "type": "commercial"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-123.1100, 49.2750]
+      }
+    }
+  ]
+}
