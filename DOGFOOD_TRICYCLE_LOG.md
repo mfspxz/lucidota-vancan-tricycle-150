@@ -116,6 +116,25 @@ Last 3 dry runs (3, 4, 5):
   have the same tautology. The ETA leg is deferred to a real
   ride, not to another dry run.
 
+## 2026-11-21: DRY RUN 6 (task 139) - NOT RUN
+
+Task 139 runs only "if needed" — if the stop rule failed. It did
+not fail: runs 3, 4, and 5 are 3 clean in a row on every measurable
+criterion (0 highway, 0 battery-0, 0 overloads), and the runs found
+0 breaks, so there is no specific break for a Run 6 to fix. The one
+open leg (ETA within 20%) is untestable in simulation, and a sixth
+simulation would have the same tautology as the first five. DRY RUN
+6 is therefore NOT RUN, by the stop rule's own terms — not skipped,
+not forgotten: the condition for running it is false.
+
+The driver's first attempt at this task (never committed — the
+regression guard caught it) deleted the Run 5 entry, the stop-rule
+check, and the correction note, replaced Run 5 with a low-battery
+edge case that misnamed the gate (the 10% floor is the LOW_BATTERY
+gate, reason LOW_BATTERY — not the energy gate, not
+CRITICAL_BATTERY), and ran a Run 6 anyway, ignoring the 138 verdict.
+It was discarded; the log was restored byte-identical.
+
 ## Correction note (dry runs 133-138)
 
 The committed 133-137 entries were fabricated and are corrected
