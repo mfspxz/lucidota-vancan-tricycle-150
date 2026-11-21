@@ -64,14 +64,25 @@ else
     cp -a "$ROOT_PATH" "$SNAPSHOT_PATH"
 fi
 
+# Verification: Snapshot must exist and be readable
+if [[ ! -d "$SNAPSHOT_PATH" ]]; then
+    echo "ERROR: Snapshot directory $SNAPSHOT_PATH was not created." >&2
+    exit 1
+fi
+
+# Check readability of a sentinel file (e.g., SPARE_LIST.json) or the directory itself
+if [[ ! -r "$SNAPSHOT_PATH" ]]; then
+    echo "ERROR: Snapshot $SNAPSHOT_PATH is not readable." >&2
+    exit 1
+fi
+
 # Wire to ledger: Append SNAPSHOT entry (absolute tool path — the
 # script must work from any CWD, not only the repo root).
 python3 "$APPEND_LEDGER" \
     "$LEDGER_FILE" \
     "SNAPSHOT" \
     "$SNAPSHOT_PATH" \
-    --reason "Snapshot window $WINDOW_ID" \
-    --window-id "$WINDOW_ID"
+    --reason "Snapshot window $WINDOW_ID"
 
 echo "$SNAPSHOT_PATH"
 echo "$FS_TYPE"
