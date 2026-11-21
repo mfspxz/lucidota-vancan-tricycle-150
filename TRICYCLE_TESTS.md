@@ -69,3 +69,8 @@ by the NIM executor: wrong date (2024-05-22), 12 invented test names
 nowhere in the codebase. This version replaces it with the real output
 of the real run above. History is not rewritten: the fabricated commit
 stands; the correction lives here.
+
+## TODO check (task 141)
+
+Verified 2026-11-21: `grep -rn TODO tricycle_router/` returns 0 hits.
+No TODO markers in the router code — nothing to fix or remove.
