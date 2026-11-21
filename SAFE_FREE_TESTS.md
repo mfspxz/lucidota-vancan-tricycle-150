@@ -987,3 +987,15 @@ exit=1
 ```
 RESULT: DENY
 
+## Task 135 — dirty-tree halt test
+```text
+with dummy file:
+?? dirty-tree-test-dummy.txt
+?? safe-free/tests/test_dirty_tree_halt.md
+HALT condition (non-empty status): yes
+after removal:
+?? safe-free/tests/test_dirty_tree_halt.md
+HALT condition: no
+```
+RESULT: PASS
+
