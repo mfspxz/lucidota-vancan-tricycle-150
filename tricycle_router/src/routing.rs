@@ -115,6 +115,33 @@ pub fn edge_weight(edge: &Edge, policy: &Policy) -> f64 {
     weight
 }
 
+/// Oracle gates: NEW deterministic pure functions built for this
+/// programme. They are not pt-oracle — pt-oracle is not a working truth
+/// gate (see the programme audit constraint), so every gate here is a
+/// fresh pure function. Each gate takes its limit as a parameter: no
+/// fixed constants live here.
+pub mod oracle_gates {
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    pub enum GateVerdict {
+        Allow,
+        Deny(&'static str),
+    }
+
+    /// Oracle gate for the TRICYCLE_MAX_KG limit: load above the limit
+    /// is DENYed. The limit value arrives as a parameter — at the call
+    /// site it is Policy.max_load_kg. The profile carries no weight
+    /// value (B0 verified max_weight_kg null), so there is no fixed
+    /// constant to read; the knob IS the value. Boundary is exact:
+    /// load equal to the limit is allowed, above it is denied.
+    pub fn load_gate(load_kg: u32, tricycle_max_kg: u32) -> GateVerdict {
+        if load_kg > tricycle_max_kg {
+            GateVerdict::Deny("OVERLOAD")
+        } else {
+            GateVerdict::Allow
+        }
+    }
+}
+
 #[derive(Debug, PartialEq, Clone)]
 pub struct Route {
     pub waypoints: Vec<(f64, f64)>,
@@ -164,8 +191,11 @@ pub fn route_tricycle(
     if battery_pct < policy.min_battery_pct {
         return denied("LOW_BATTERY", 0.0, 0.0, warnings);
     }
-    if load_kg > policy.max_load_kg {
-        return denied("OVERLOAD", 0.0, 0.0, warnings);
+    // Oracle gate (TRICYCLE_MAX_KG): load above the policy limit is DENYed.
+    if let oracle_gates::GateVerdict::Deny(reason) =
+        oracle_gates::load_gate(load_kg, policy.max_load_kg)
+    {
+        return denied(reason, 0.0, 0.0, warnings);
     }
     // Highway filter: the policy knob decides, the context reports.
     // forbid_highways true + highway on the route = DENY.
@@ -456,5 +486,30 @@ mod tests {
         let mut prefer = test_policy();
         prefer.bike_lane_weight = 0.5;
         assert!(edge_weight(&bike, &prefer) < edge_weight(&shared, &prefer));
+    }
+
+    #[test]
+    fn test_load_gate_denies_above_limit() {
+        assert_eq!(
+            oracle_gates::load_gate(250, 200),
+            oracle_gates::GateVerdict::Deny("OVERLOAD")
+        );
+    }
+
+    #[test]
+    fn test_load_gate_boundary_is_allowed() {
+        // Load equal to TRICYCLE_MAX_KG is allowed; the gate fires on >.
+        assert_eq!(
+            oracle_gates::load_gate(200, 200),
+            oracle_gates::GateVerdict::Allow
+        );
+    }
+
+    #[test]
+    fn test_load_gate_allows_below_limit() {
+        assert_eq!(
+            oracle_gates::load_gate(199, 200),
+            oracle_gates::GateVerdict::Allow
+        );
     }
 }
