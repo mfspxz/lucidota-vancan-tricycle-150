@@ -1074,3 +1074,18 @@ exit=1
 ```
 RESULT: BLOCKED
 
+## Task 143 — resume fail test: tamper halts, restore passes
+```text
+--- Safe-Free Pre-Rebuild Integrity Check ---
+dirty-tree: FAIL
+auditd: FAIL
+spare-list: FAIL
+ledger: PASS
+RESULT: FAIL - Integrity check failed. HALTING rebuild.
+exit=1
+SPARE_LIST.json: OK
+tamper halted resume: yes
+sha restored + verified above
+```
+RESULT: PASS
+
