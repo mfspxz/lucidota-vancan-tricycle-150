@@ -1,5 +1,10 @@
 # Tricycle GIS Dogfood Log
 
+## Log Template
+| Date | Route | Distance (km) | Elevation (m) | Battery Start (%) | Battery End (%) | Actual ETA | Predicted ETA | Routing Errors |
+|------|-------|----------------|----------------|-------------------|------------------|------------|---------------|----------------|
+|      |       |                |                |                   |                  |            |               |                |
+
 ## 2026-11-21: Experiment 125 - Flat vs Hilly
 
 - **Goal**: Same stops (Scenario B, Ontario St, 3.441 km, 74 m gain),
