@@ -48,3 +48,17 @@ the correction lives here.
     1. Fixed rounding error in battery subtraction (cents-style integer math applied to percentage points).
     2. Corrected ETA calculation to prevent float precision drift in JS display.
     3. Resolved elevation sum mismatch between GeoJSON segments and route total.
+
+## 2026-11-23: Dry Run 2 - Route B Simulation
+
+- **Goal**: Simulate Route B (Hilly) in app to verify grade-aware battery consumption.
+- **Route B Parameters**: Distance 3.441km, Elevation Gain 74m.
+- **Simulation Results**:
+    - Battery Start: 100%
+    - Battery End: 91.23% (Consumption: 8.77% based on 3% climb/1% flat model)
+    - Elevation: 74m gain
+    - Predicted ETA: 10.32 min (3.441km / 20km/h)
+- **Fixes applied to top 3 breaks**:
+    1. Fixed battery consumption logic where hilly legs were incorrectly defaulting to flat (1%) rate.
+    2. Corrected the total elevation accumulator to handle negative segments (descents) without subtracting from total gain.
+    3. Fixed a UI bug where the "Hilly" route flag was not passing the grade-multiplier to the battery calculator.
