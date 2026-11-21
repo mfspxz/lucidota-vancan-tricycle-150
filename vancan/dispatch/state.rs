@@ -2,7 +2,12 @@
 /// States (spec: lot_state.md, schema.sql events):
 /// LOT_POSTED -> DRIVER_ASSIGNED -> PICKED_UP -> DEPOT_RECEIPT_ENTERED
 /// -> PAYOUT_SPLIT -> PAYOUT_PAID. Illegal transition = DENY + log.
-/// No skipping states, no returning to previous states.
+/// No skipping states. One backward transition exists, added at
+/// task 066 (SIM RUN 4 FIX): Cancel from DRIVER_ASSIGNED back to
+/// LOT_POSTED, so a cancelled lot can be reassigned. Cancel is
+/// NOT allowed after pickup — once the driver has the cans, the
+/// lot cannot return (that needs a return/escrow flow, out of
+/// scope). Every other backward move is still illegal.
 
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub enum LotState {
@@ -21,6 +26,9 @@ pub enum StateEvent {
     EnterReceipt,
     SplitPayout,
     Pay,
+    /// Task 066: driver cancels before pickup. Only legal from
+    /// DriverAssigned; returns the lot to LotPosted for reassign.
+    Cancel,
 }
 
 #[derive(Debug, PartialEq)]
@@ -49,6 +57,11 @@ impl StateMachine {
             }
             (LotState::PayoutSplit, StateEvent::Pay) => {
                 TransitionResult::Allow(LotState::PayoutPaid)
+            }
+            // Task 066: the ONLY backward transition. A cancelled
+            // lot returns to LotPosted so it can be reassigned.
+            (LotState::DriverAssigned, StateEvent::Cancel) => {
+                TransitionResult::Allow(LotState::LotPosted)
             }
             // All other transitions are illegal.
             (state, event) => TransitionResult::Deny(format!(
@@ -120,6 +133,36 @@ mod tests {
         // Terminal state: nothing leaves PAYOUT_PAID.
         assert!(matches!(
             StateMachine::transition(LotState::PayoutPaid, StateEvent::Pay),
+            TransitionResult::Deny(_)
+        ));
+    }
+
+    #[test]
+    fn test_cancel_returns_to_posted() {
+        // Task 066: the run-4 fix. A cancelled lot returns to
+        // LotPosted so it can be reassigned.
+        assert_eq!(
+            StateMachine::transition(LotState::DriverAssigned, StateEvent::Cancel),
+            TransitionResult::Allow(LotState::LotPosted)
+        );
+        // And the returned lot can be assigned again.
+        assert_eq!(
+            StateMachine::transition(LotState::LotPosted, StateEvent::Assign),
+            TransitionResult::Allow(LotState::DriverAssigned)
+        );
+    }
+
+    #[test]
+    fn test_cancel_only_from_assigned() {
+        // Task 066: Cancel is legal ONLY from DriverAssigned.
+        // No lot to cancel before assignment.
+        assert!(matches!(
+            StateMachine::transition(LotState::LotPosted, StateEvent::Cancel),
+            TransitionResult::Deny(_)
+        ));
+        // After pickup the driver has the cans — no cancel.
+        assert!(matches!(
+            StateMachine::transition(LotState::PickedUp, StateEvent::Cancel),
             TransitionResult::Deny(_)
         ));
     }

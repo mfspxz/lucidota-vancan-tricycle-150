@@ -118,4 +118,17 @@ Cancel event (DriverAssigned -> LotPosted) for reassign to exist.
 
 | Date | Lot ID | SIMULATED | Estimated | Depot | Rejected | Total | Canner (69%) | Driver (21%) | VanCan (10%) | Breaks |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-11-20 | SIM-004 | true | 600c | — | — | — | — | — | — | No cancel path — reassign FAILED
+| 2026-11-20 | SIM-004 | true | 600c | — | — | — | — | — | — | No cancel path — reassign FAILED |
+
+**Task 066: SIM RUN 4 FIX.** Run 4's break is FIXED. The state
+machine gained a Cancel event: transition(DriverAssigned, Cancel)
+-> LotPosted, the ONLY backward transition. A cancelled lot can
+now be reassigned (SIM-004's path works: Assign -> Cancel ->
+Assign). Cancel is legal ONLY from DriverAssigned — not from
+LotPosted (nothing to cancel) and not from PickedUp (the driver
+has the cans; that needs a return/escrow flow, out of scope).
+Two tests added (test_cancel_returns_to_posted,
+test_cancel_only_from_assigned). Caller note: on cancel, the
+caller must drop the driver from the active-lots list the 030
+gate reads, or the driver stays pinned. The carried-over UI
+limitation (static UIs, no live state) is still open.
