@@ -1,9 +1,9 @@
 # Tricycle GIS Scope
 
 ## In Scope
-- GIS-based routing and zone management for the Tricycle application.
-- Inventory tracking within the GIS framework.
-- Spatial queries and coordinate-based dispatching.
+- Pedicab routing: get a trike from A to B on roads a trike can actually ride.
+- Grade-aware route planning (flat where possible, no highways).
+- Map display of roads, zones, and points of interest.
 - Integration with existing GeoJSON zone definitions.
 
 ## Out of Scope
