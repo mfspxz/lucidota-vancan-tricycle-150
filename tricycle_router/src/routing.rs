@@ -26,18 +26,26 @@ pub struct Policy {
     /// highways pass through unfiltered. The knob, not the module,
     /// decides.
     pub forbid_highways: bool,
+    /// Maximum grade pct. A route steeper than this is excluded when an
+    /// alternative exists; when none exists, the route is kept and the
+    /// breach is logged as a warning.
+    pub max_grade_pct: f64,
 }
 
 /// Facts about the route under evaluation, supplied by the caller.
 /// This module holds no road-network data, so it does not detect
-/// highways itself: the caller reports what is on the route and the
-/// policy decides what to do with it. Wiring real road data in (City of
-/// Vancouver roads dataset) turns this from a caller report into a
-/// lookup; the gate stays the same.
+/// highways or grades itself: the caller reports what is on the route
+/// and the policy decides what to do with it. Wiring real road data in
+/// (City of Vancouver roads dataset) turns these reports into lookups;
+/// the gates stay the same.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RouteContext {
     /// True when the route contains at least one highway segment.
     pub contains_highway: bool,
+    /// Steepest grade pct on the route, as reported by the caller.
+    pub max_grade_pct: f64,
+    /// True when a flatter alternative route exists.
+    pub alternative_exists: bool,
 }
 
 #[derive(Debug, PartialEq, Clone)]
@@ -98,6 +106,16 @@ pub fn route_tricycle(
         warnings.push("route contains highway; DENYed by policy".to_string());
         return denied("HIGHWAY_DENIED", 0.0, 0.0, warnings);
     }
+    // Grade filter: a route steeper than the policy max is excluded
+    // when an alternative exists; when none exists, the breach is
+    // logged as a warning and the route is kept.
+    if context.max_grade_pct > policy.max_grade_pct {
+        if context.alternative_exists {
+            warnings.push("grade exceeds policy max; alternative exists, route excluded".to_string());
+            return denied("GRADE_EXCLUDED", 0.0, 0.0, warnings);
+        }
+        warnings.push("grade exceeds policy max; no alternative, route kept".to_string());
+    }
 
     let dx = (origin.0 - destination.0).abs();
     let dy = (origin.1 - destination.1).abs();
@@ -108,7 +126,8 @@ pub fn route_tricycle(
         0.0
     };
     // Flat-ground drain; the uphill rate applies only where grade is
-    // known, and grade is not known here, so the flat rate is used.
+    // known per segment, and only a route max is known here, so the
+    // flat rate is used.
     let battery_used_pct = distance_km * policy.drain_per_km_flat_pct;
 
     if battery_used_pct > battery_pct as f64 {
@@ -131,44 +150,39 @@ pub fn route_tricycle(
 mod tests {
     use super::*;
 
-    fn no_highway() -> RouteContext {
+    fn ctx(highway: bool, grade: f64, alt: bool) -> RouteContext {
         RouteContext {
-            contains_highway: false,
+            contains_highway: highway,
+            max_grade_pct: grade,
+            alternative_exists: alt,
         }
     }
 
-    fn with_highway() -> RouteContext {
-        RouteContext {
-            contains_highway: true,
-        }
-    }
-
-    #[test]
-    fn test_battery_too_low() {
-        let policy = Policy {
+    // Test fixture only: arbitrary knob values so tests have concrete
+    // inputs. Not a product preset — the product has no presets, and
+    // these values are not a grouping anyone should copy.
+    fn test_policy() -> Policy {
+        Policy {
             min_battery_pct: 10,
             max_load_kg: 200,
             drain_per_km_flat_pct: 1.0,
             drain_per_km_uphill_pct: 3.0,
             cruise_speed_kmh: 20.0,
             forbid_highways: true,
-        };
-        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 50, 5, &policy, &no_highway());
+            max_grade_pct: 10.0,
+        }
+    }
+
+    #[test]
+    fn test_battery_too_low() {
+        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 50, 5, &test_policy(), &ctx(false, 0.0, false));
         assert!(!route.is_feasible);
         assert_eq!(route.reason_code, Some("LOW_BATTERY"));
     }
 
     #[test]
     fn test_overload() {
-        let policy = Policy {
-            min_battery_pct: 10,
-            max_load_kg: 200,
-            drain_per_km_flat_pct: 1.0,
-            drain_per_km_uphill_pct: 3.0,
-            cruise_speed_kmh: 20.0,
-            forbid_highways: true,
-        };
-        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 250, 80, &policy, &no_highway());
+        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 250, 80, &test_policy(), &ctx(false, 0.0, false));
         assert!(!route.is_feasible);
         assert_eq!(route.reason_code, Some("OVERLOAD"));
     }
@@ -177,30 +191,14 @@ mod tests {
     fn test_insufficient_energy() {
         // Manhattan dist: 0.2 deg x 111 = 22.2 km. Drain 1.0%/km = 22.2%.
         // Battery offered is 15%.
-        let policy = Policy {
-            min_battery_pct: 10,
-            max_load_kg: 200,
-            drain_per_km_flat_pct: 1.0,
-            drain_per_km_uphill_pct: 3.0,
-            cruise_speed_kmh: 20.0,
-            forbid_highways: true,
-        };
-        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 100, 15, &policy, &no_highway());
+        let route = route_tricycle((0.0, 0.0), (0.1, 0.1), 100, 15, &test_policy(), &ctx(false, 0.0, false));
         assert!(!route.is_feasible);
         assert_eq!(route.reason_code, Some("INSUFFICIENT_ENERGY"));
     }
 
     #[test]
     fn test_feasible_route() {
-        let policy = Policy {
-            min_battery_pct: 10,
-            max_load_kg: 200,
-            drain_per_km_flat_pct: 1.0,
-            drain_per_km_uphill_pct: 3.0,
-            cruise_speed_kmh: 20.0,
-            forbid_highways: true,
-        };
-        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &policy, &no_highway());
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &test_policy(), &ctx(false, 0.0, false));
         assert!(route.is_feasible);
         assert!(route.distance_km > 0.0);
         assert!(route.eta_min > 0.0);
@@ -212,17 +210,9 @@ mod tests {
 
     #[test]
     fn test_route_returns_all_fields() {
-        let policy = Policy {
-            min_battery_pct: 10,
-            max_load_kg: 200,
-            drain_per_km_flat_pct: 1.0,
-            drain_per_km_uphill_pct: 3.0,
-            cruise_speed_kmh: 20.0,
-            forbid_highways: true,
-        };
         let start = (49.2827, -123.1207);
         let end = (49.2850, -123.1100);
-        let res = route_tricycle(start, end, 20, 80, &policy, &no_highway());
+        let res = route_tricycle(start, end, 20, 80, &test_policy(), &ctx(false, 0.0, false));
         // dx 0.0023 + dy 0.0107 = 0.0130 deg x 111 = 1.443 km.
         assert!((res.distance_km - 1.443).abs() < 1e-9);
         // eta: 1.443 / 20 x 60 = 4.329 min.
@@ -239,40 +229,19 @@ mod tests {
     fn test_policy_knobs_change_outcome() {
         // Same trip, two policies: a strict min-battery knob DENYs a trip
         // the lenient knob allows. Policy is an input, not a fixed rule.
-        let strict = Policy {
-            min_battery_pct: 50,
-            max_load_kg: 200,
-            drain_per_km_flat_pct: 1.0,
-            drain_per_km_uphill_pct: 3.0,
-            cruise_speed_kmh: 20.0,
-            forbid_highways: true,
-        };
-        let lenient = Policy {
-            min_battery_pct: 10,
-            max_load_kg: 200,
-            drain_per_km_flat_pct: 1.0,
-            drain_per_km_uphill_pct: 3.0,
-            cruise_speed_kmh: 20.0,
-            forbid_highways: true,
-        };
-        let denied = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 30, &strict, &no_highway());
+        let mut strict = test_policy();
+        strict.min_battery_pct = 50;
+        let lenient = test_policy();
+        let denied = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 30, &strict, &ctx(false, 0.0, false));
         assert!(!denied.is_feasible);
         assert_eq!(denied.reason_code, Some("LOW_BATTERY"));
-        let allowed = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 30, &lenient, &no_highway());
+        let allowed = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 30, &lenient, &ctx(false, 0.0, false));
         assert!(allowed.is_feasible);
     }
 
     #[test]
     fn test_highway_denied_when_forbidden() {
-        let policy = Policy {
-            min_battery_pct: 10,
-            max_load_kg: 200,
-            drain_per_km_flat_pct: 1.0,
-            drain_per_km_uphill_pct: 3.0,
-            cruise_speed_kmh: 20.0,
-            forbid_highways: true,
-        };
-        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &policy, &with_highway());
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &test_policy(), &ctx(true, 0.0, false));
         assert!(!route.is_feasible);
         assert_eq!(route.reason_code, Some("HIGHWAY_DENIED"));
     }
@@ -280,29 +249,46 @@ mod tests {
     #[test]
     fn test_highway_allowed_when_knob_off() {
         // Same highway route, knob off: the filter does not fire.
-        let policy = Policy {
-            min_battery_pct: 10,
-            max_load_kg: 200,
-            drain_per_km_flat_pct: 1.0,
-            drain_per_km_uphill_pct: 3.0,
-            cruise_speed_kmh: 20.0,
-            forbid_highways: false,
-        };
-        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &policy, &with_highway());
+        let mut p = test_policy();
+        p.forbid_highways = false;
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &p, &ctx(true, 0.0, false));
         assert!(route.is_feasible);
     }
 
     #[test]
     fn test_highway_knob_on_no_highway() {
-        let policy = Policy {
-            min_battery_pct: 10,
-            max_load_kg: 200,
-            drain_per_km_flat_pct: 1.0,
-            drain_per_km_uphill_pct: 3.0,
-            cruise_speed_kmh: 20.0,
-            forbid_highways: true,
-        };
-        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &policy, &no_highway());
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &test_policy(), &ctx(false, 0.0, false));
+        assert!(route.is_feasible);
+    }
+
+    #[test]
+    fn test_grade_excluded_when_alternative() {
+        // 12% grade, max 10%, alternative exists: route excluded.
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &test_policy(), &ctx(false, 12.0, true));
+        assert!(!route.is_feasible);
+        assert_eq!(route.reason_code, Some("GRADE_EXCLUDED"));
+    }
+
+    #[test]
+    fn test_grade_kept_and_logged_when_no_alternative() {
+        // 12% grade, max 10%, no alternative: route kept, breach logged.
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &test_policy(), &ctx(false, 12.0, false));
+        assert!(route.is_feasible);
+        assert!(route.warnings.iter().any(|w| w.contains("grade exceeds")));
+    }
+
+    #[test]
+    fn test_grade_within_limit() {
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &test_policy(), &ctx(false, 8.0, true));
+        assert!(route.is_feasible);
+    }
+
+    #[test]
+    fn test_grade_threshold_is_a_knob() {
+        // Same 12% route, threshold raised to 100: the filter does not fire.
+        let mut p = test_policy();
+        p.max_grade_pct = 100.0;
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &p, &ctx(false, 12.0, true));
         assert!(route.is_feasible);
     }
 }
