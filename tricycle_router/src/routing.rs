@@ -429,6 +429,24 @@ mod tests {
     }
 
     #[test]
+    fn test_highway_deny_long_route() {
+        // Highway alone denies, even on a long trip with a full
+        // battery and a legal load: 0.05 deg is about 5.55 km.
+        let route = route_tricycle((0.0, 0.0), (0.05, 0.0), 50, 80, &test_policy(), &ctx(true, 0.0, false));
+        assert!(!route.is_feasible);
+        assert_eq!(route.reason_code, Some("HIGHWAY_DENIED"));
+    }
+
+    #[test]
+    fn test_highway_deny_gate_order() {
+        // Gate order: overload is checked before the highway gate, so
+        // an overloaded highway route denies OVERLOAD, not HIGHWAY_DENIED.
+        let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 250, 80, &test_policy(), &ctx(true, 0.0, false));
+        assert!(!route.is_feasible);
+        assert_eq!(route.reason_code, Some("OVERLOAD"));
+    }
+
+    #[test]
     fn test_grade_excluded_when_alternative() {
         // 12% grade, max 10%, alternative exists: route excluded.
         let route = route_tricycle((0.0, 0.0), (0.01, 0.01), 20, 80, &test_policy(), &ctx(false, 12.0, true));
