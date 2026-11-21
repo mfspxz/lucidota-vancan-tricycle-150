@@ -812,3 +812,19 @@ restore exit=0
 ```
 RESULT: PASS
 
+## Task 104 — prune dry-run
+```text
+--- DRY RUN MODE: No files will be moved or deleted ---
+Found 0 snapshots. Nothing to prune (Keep limit: 7).
+exit=0
+```
+RESULT: PASS
+
+## Task 104 (retry) — prune dry-run
+```text
+--- DRY RUN MODE: No files will be moved or deleted ---
+Found 0 snapshots. Nothing to prune (keep limit: 7).
+exit=0
+```
+RESULT: PASS
+

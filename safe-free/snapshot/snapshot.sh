@@ -74,7 +74,20 @@ elif zfs list "$ROOT_PATH" >/dev/null 2>&1; then
 else
     FS_TYPE="cp-a"
     echo "NO CoW FS — using cp -a"
-    cp -a "$ROOT_PATH" "$SNAPSHOT_PATH"
+    if [[ "$SNAPSHOT_PATH" == "$ROOT_PATH"/* ]]; then
+        # The destination lives INSIDE the root being snapshotted
+        # (e.g. snapshotting ~/workspace/snapshots/ itself, which
+        # the prune path needs). cp -a refuses to copy a dir into
+        # itself ("cannot copy a directory ... into itself"), so
+        # use tar with the destination excluded. Found at task 104:
+        # the prune-test snapshot failed this way twice.
+        echo "Snapshot destination is inside the root — using tar with the destination excluded"
+        mkdir -p "$SNAPSHOT_PATH"
+        dest_rel="${SNAPSHOT_PATH#$ROOT_PATH/}"
+        tar cf - --exclude="./$dest_rel" -C "$ROOT_PATH" . | tar xf - -C "$SNAPSHOT_PATH"
+    else
+        cp -a "$ROOT_PATH" "$SNAPSHOT_PATH"
+    fi
 fi
 
 # Verification: Snapshot must exist and be readable
@@ -114,9 +127,19 @@ with open(meta_path, 'w') as f:
     json.dump(meta, f, indent=2)
 PYEOF
 
-# Ledger the snapshot (task 089/111)
-# The snapshot is the safety net for the window.
-python3 "$APPEND_LEDGER" "$LEDGER_FILE" "SNAPSHOT" "$SNAPSHOT_PATH" --reason "Window $WINDOW_ID" --quarantine-id "$WINDOW_ID"
+# Wire to ledger: Append SNAPSHOT entry (absolute tool path — the
+# script must work from any CWD, not only the repo root). The
+# reason names the root; --window-id carries the window. NO
+# --quarantine-id: that field belongs on QUARANTINE/HARD_DELETE
+# entries only (the 101 rewrite put the window id there and
+# dropped --window-id — seq 25-27 carry that defect; the entries
+# stand, the form is fixed from here on).
+python3 "$APPEND_LEDGER" \
+    "$LEDGER_FILE" \
+    "SNAPSHOT" \
+    "$SNAPSHOT_PATH" \
+    --reason "Snapshot window $WINDOW_ID root $ROOT_PATH" \
+    --window-id "$WINDOW_ID"
 
 echo "Snapshot created: $SNAPSHOT_PATH"
 echo "FS: $FS_TYPE"
