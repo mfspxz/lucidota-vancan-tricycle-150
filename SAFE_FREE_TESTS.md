@@ -653,3 +653,13 @@ auditd unavailable — cross-check needs ausearch; BLOCKED, not faked.
 ```
 RESULT: BLOCKED
 
+## Task 094 — ledger backup + hash verify
+```text
+Backup successful: /home/hatch/workspace/ledger-backup/DELETE_LEDGER_20261120_180056.jsonl
+Hash verified: 4654d5d6c9ccc99b5d22aecedad116bbd1302558a7a8d4d60ec06833da3e8b2d
+backup exit=0
+4654d5d6c9ccc99b5d22aecedad116bbd1302558a7a8d4d60ec06833da3e8b2d  /home/hatch/workspace/ledger-backup/DELETE_LEDGER_20261120_180056.jsonl
+4654d5d6c9ccc99b5d22aecedad116bbd1302558a7a8d4d60ec06833da3e8b2d  /home/hatch/workspace/organelle/factory/shared-target/DELETE_LEDGER.jsonl
+```
+RESULT: PASS
+
