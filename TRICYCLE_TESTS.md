@@ -74,3 +74,47 @@ stands; the correction lives here.
 
 Verified 2026-11-21: `grep -rn TODO tricycle_router/` returns 0 hits.
 No TODO markers in the router code — nothing to fix or remove.
+
+## Gate tests (task 142)
+
+Run 2026-11-21, `rustc --test tricycle_router/src/routing.rs`
+followed by the test binary. The gate tests (26 of 41):
+
+```
+test tests::test_battery_too_low ... ok
+test tests::test_energy_gate_allows_full_battery_long_trip ... ok
+test tests::test_energy_gate_allows_low_battery_short_trip ... ok
+test tests::test_energy_gate_boundaries_are_allowed ... ok
+test tests::test_energy_gate_denies_low_battery_long_trip ... ok
+test tests::test_grade_at_threshold_is_kept ... ok
+test tests::test_grade_excluded_when_alternative ... ok
+test tests::test_grade_exclusion_carries_alternative_warning ... ok
+test tests::test_grade_gate_after_highway_gate ... ok
+test tests::test_grade_kept_and_logged_when_no_alternative ... ok
+test tests::test_grade_threshold_is_a_knob ... ok
+test tests::test_grade_within_limit ... ok
+test tests::test_highway_allowed_when_knob_off ... ok
+test tests::test_highway_denied_when_forbidden ... ok
+test tests::test_highway_deny_gate_order ... ok
+test tests::test_highway_deny_long_route ... ok
+test tests::test_highway_knob_on_no_highway ... ok
+test tests::test_load_gate_allows_below_limit ... ok
+test tests::test_load_gate_boundary_is_allowed ... ok
+test tests::test_load_gate_denies_above_limit ... ok
+test tests::test_overload ... ok
+test tests::test_overweight_boundary_route_feasible ... ok
+test tests::test_overweight_deny_gate_order ... ok
+test tests::test_route_denies_low_battery_long_trip_with_swap_reason ... ok
+test tests::test_swap_denial_carries_swap_warning ... ok
+test tests::test_swap_gate_after_highway_gate ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+Note on the task's wording: "pt-oracle tests pass for all tricycle
+gates" — pt-oracle itself is NOT a working truth gate (audit: gate.rs
+orphaned, default gate proves any non-empty claim, unbuildable, 85
+tests with 0 run evidence). The gates tested above are the fresh
+deterministic pure functions in the `oracle_gates` module
+(`load_gate`, `energy_gate`), built for tasks 097/098 under the
+audit constraint. No claim is made about pt-oracle passing anything.
