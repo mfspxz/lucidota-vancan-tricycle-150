@@ -543,6 +543,48 @@ mod tests {
     }
 
     #[test]
+    fn test_bike_lane_preferred_within_20_percent() {
+        // A bike lane route 20% longer than the car-only road still
+        // wins: 120m x 0.8 = 96 < 100m x 1.0 = 100. edge_weight scores
+        // length, and at equal speed length is the ETA proxy, so a
+        // bike lane 20% longer is a bike lane with an ETA 20% worse.
+        let shared = Edge {
+            length_m: 100.0,
+            grade_pct: 0.0,
+            surface: Surface::SmoothPaved,
+            lane: Lane::SharedRoad,
+        };
+        let bike = Edge {
+            length_m: 120.0,
+            grade_pct: 0.0,
+            surface: Surface::SmoothPaved,
+            lane: Lane::BikeLane,
+        };
+        assert!(edge_weight(&bike, &test_policy()) < edge_weight(&shared, &test_policy()));
+    }
+
+    #[test]
+    fn test_bike_lane_loses_beyond_20_percent() {
+        // The preference has a limit: a bike lane 30% longer loses
+        // under the fixture knob — 130m x 0.8 = 104 > 100. Where the
+        // crossover sits is set by the bike_lane_weight knob, not by
+        // this module.
+        let shared = Edge {
+            length_m: 100.0,
+            grade_pct: 0.0,
+            surface: Surface::SmoothPaved,
+            lane: Lane::SharedRoad,
+        };
+        let bike = Edge {
+            length_m: 130.0,
+            grade_pct: 0.0,
+            surface: Surface::SmoothPaved,
+            lane: Lane::BikeLane,
+        };
+        assert!(edge_weight(&bike, &test_policy()) > edge_weight(&shared, &test_policy()));
+    }
+
+    #[test]
     fn test_prefer_flat() {
         let flat = Edge {
             length_m: 100.0,
