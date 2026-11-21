@@ -84,6 +84,33 @@ pub fn split_payout(total_redeemed: i64, canner_pct: u8) -> Result<Payout, Payou
     })
 }
 
+/// Task 050: payout status. A lot is either payable or held
+/// for REVIEW. REVIEW means the payout is computed but MUST NOT
+/// auto-pay — a human looks at it first.
+#[derive(Debug, PartialEq, Eq)]
+pub enum PayoutStatus {
+    /// Rejects within bounds: the payout may proceed.
+    Pay,
+    /// Rejects over 20% of the estimate: hold for REVIEW.
+    /// Do NOT auto-pay.
+    Review,
+}
+
+/// Task 050: rejected > 20% of estimated -> REVIEW, do NOT auto-pay.
+/// Integer cross-multiplication, no floats, no division:
+/// Review iff rejected * 100 > estimated * 20. Exactly 20% is Pay
+/// (the rule is strictly greater than). Reuses the 049 gate:
+/// rejected > estimated is still an Err, not a status.
+pub fn payout_status(estimated: i64, rejected: i64) -> Result<PayoutStatus, PayoutError> {
+    // 049 gate first: impossible counts DENY outright.
+    depot_count(estimated, rejected)?;
+    if rejected * 100 > estimated * 20 {
+        Ok(PayoutStatus::Review)
+    } else {
+        Ok(PayoutStatus::Pay)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -238,6 +265,24 @@ mod tests {
         assert_eq!(zero.canner_cents, 0);
         assert_eq!(zero.driver_cents, 0);
         assert_eq!(zero.vancan_cents, 0);
+    }
+
+    #[test]
+    fn test_rejected_over_20pct_review() {
+        // Task 050: rejected > 20% -> status REVIEW, do NOT auto-pay.
+        // 30 of 100 = 30% -> Review.
+        assert_eq!(payout_status(100, 30), Ok(PayoutStatus::Review));
+        // 21 of 100 = 21% -> Review (just over the line).
+        assert_eq!(payout_status(100, 21), Ok(PayoutStatus::Review));
+        // Exactly 20% -> Pay (the rule is strictly greater than).
+        assert_eq!(payout_status(100, 20), Ok(PayoutStatus::Pay));
+        // No rejects -> Pay.
+        assert_eq!(payout_status(100, 0), Ok(PayoutStatus::Pay));
+        // Rejected > estimated is still the 049 DENY, not a status.
+        assert_eq!(
+            payout_status(100, 120),
+            Err(PayoutError::RejectedExceedsEstimated)
+        );
     }
 
     fn test_zero_amount() {
