@@ -12,7 +12,12 @@
   "routing_engine": "deterministic_pure_functions",
   "vehicle_profile": {
     "max_speed_kmh": 20,
-    "max_width_m": 1.0
+    "max_width_m": 1.0,
+    "forbidden_features": [
+      "highway",
+      "motorway"
+    ],
+    "max_speed_limit_without_bike_lane_kmh": 60
   },
   "data_sources": [
     "gis/*.geojson"
