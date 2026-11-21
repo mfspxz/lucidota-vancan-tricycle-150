@@ -179,3 +179,15 @@ above; the committed versions stand in history:
   guard caught it) deleted the Run 4 and Run 5 entries and
   evaluated the stop rule on runs 1-3 only. The stop rule checks
   the LAST 3 runs: 3, 4, 5.
+
+## 2026-11-21: Experiment 148 - Batching, 2 stops vs 1 stop
+
+- **Goal**: Same corridor (Scenario A, flat), 1 stop vs 2 stops.
+  Does battery / ETA hold under batching?
+- **Results**: 1 stop (A1 -> A2, 0.313 km): battery 0.31%, ETA
+  0.9 min. 2 stops (A1 -> A2 -> A3, 0.728 km): battery 0.73%,
+  ETA 2.2 min. Per-km rates identical (1.00%/km, 3.0 min/km).
+- **Conclusion**: Battery and ETA hold exactly — the model
+  charges distance only, with no per-stop term. A real trike
+  loses time at each stop; the model does not capture that.
+  Full run in EXPERIMENT_tricycle_batching.md.

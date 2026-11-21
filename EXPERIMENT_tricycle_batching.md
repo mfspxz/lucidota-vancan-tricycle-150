@@ -18,7 +18,22 @@ its distance costs — nothing extra for the second stop.
    batching.
 
 ## Run (task 148)
-*TBD - Pending task 148*
+
+Run 2026-11-21, computed from Scenario A's legs (flat, 1%/km,
+20 km/h):
+
+| Run | Distance | Battery used | ETA | Per-km battery | Per-km ETA |
+|-----|----------|--------------|-----|----------------|------------|
+| 1 stop (A1 -> A2) | 0.313 km | 0.31% | 0.9 min | 1.00%/km | 3.0 min/km |
+| 2 stops (A1 -> A2 -> A3) | 0.728 km | 0.73% | 2.2 min | 1.00%/km | 3.0 min/km |
+
+Battery and ETA hold exactly under batching: the per-km rates are
+identical (1.00%/km, 3.0 min/km) because the model charges distance
+only. The second stop adds 415 m of travel and nothing else — no
+per-stop battery cost, no per-stop time cost. That is a property of
+the model, not a measured fact about real trikes: a real trike
+loses time at each stop (slow down, stop, start again), and this
+model has no dwell term for it.
 
 ## Result
 *TBD - Pending task 149*
